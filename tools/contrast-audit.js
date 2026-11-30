@@ -61,7 +61,7 @@ const PAGES = ['환자 등록 관리', '서면 동의서 관리', '캘린더', '
     // 선택·눌림 상태 점검: 눌림 표시(aria-pressed)가 있는 모든 단추를 '선택됨'으로 바꿔 놓고 글자 대비를 다시 잼
     // (선택된 단추는 라이트 모드에서 글자색이 강제로 흰색이 되므로, 안쪽 칩 바탕이 연하면 글자가 안 보임)
     const n = await p.evaluate(() => { const bs = [...document.querySelectorAll('button[aria-pressed]')].filter(b => b.offsetParent); bs.forEach(b => { b.setAttribute('aria-pressed', 'true'); if (/sel-chip/.test(b.className) === false && b.hasAttribute('data-keep') === false) b.classList.add('sel-chip'); }); return bs.length; });
-    if (n) { const r2 = await audit(); r2.forEach(x => all.push(Object.assign({ page: label + ' [선택 상태]' }, x))); }
+    if (n) { await p.waitForTimeout(450); /* 색 전환(0.12초)이 끝난 뒤에 잼 */ const r2 = await audit(); r2.forEach(x => all.push(Object.assign({ page: label + ' [선택 상태]' }, x))); }
   };
   await visit('(시작 화면)');
   if (PHONE) { for (const t of ['AI 출결', '검수', '운영일지', '동의서', '내 설정']) { await p.locator('button:has-text("' + t + '")').last().tap().catch(() => {}); await p.waitForTimeout(700); await visit(t); } }
