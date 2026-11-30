@@ -1396,6 +1396,12 @@ class Component extends DCLogic {
         if (keys.length === 1) { this.faceAsgOpen(keys[0]); return; }
         this.flash(keys.length ? '얼굴 지정은 한 번에 하나의 일지(날짜·프로그램)씩 합니다 — 한 일지의 사진을 고르거나 그 일지 폴더를 열어 주세요' : '지정할 사진이 없습니다');
       },
+      alCurPrev: () => {
+        const sel = curItems.filter(x => (this.state.alSel || {})[x.id]);
+        const keys = Array.from(new Set((sel.length ? sel : curItems).map(x => x.g.key)));
+        if (keys.length === 1) { this.faceAsgOpen(keys[0], 0, true); return; }
+        this.flash(keys.length ? '블러 미리보기는 한 번에 하나의 일지(날짜·프로그램)씩 볼 수 있습니다 — 한 일지의 사진을 고르거나 그 일지 폴더를 열어 주세요' : '미리 볼 사진이 없습니다');
+      },
       // 6a [받기 ▾]: 사진을 고르면 '선택한 사진 받기'가 기본, 아니면 '이 그룹 받기'
       ...(() => {
         const hasSel = selList.length > 0;
@@ -2436,7 +2442,7 @@ class Component extends DCLogic {
     const asg = (this.faceAsgMap()[key] || {}); const pats = {}; PATIENTS.forEach(p => { if (p && p.id) pats[p.id] = p; });
     r.boxes.forEach(b => {
       b.sig = this.faceSig(o, b, cv); b.auto = b.ok; const v = asg[b.sig];
-      if (v) { b.assigned = v; b.ok = v === '__staff' ? true : v === '__blur' ? false : !!(pats[v] && this.blurOkPatient(pats[v])); }
+      if (v) { b.assigned = v; if (v !== '__staff' && v !== '__blur') b.pid = v; b.ok = v === '__staff' ? true : v === '__blur' ? false : !!(pats[v] && this.blurOkPatient(pats[v])); }
     });
     return r;
   }
@@ -2446,7 +2452,7 @@ class Component extends DCLogic {
     const rows = (sess.review || []).filter(r => r && r.src && o.id && r.src.pid === o.id && r.src.w);
     if (rows.length) {
       const k = cv.width / rows[0].src.w;
-      return { known: true, boxes: rows.map(r => ({ x: r.src.x * k, y: r.src.y * k, w: r.src.bw * k, h: r.src.bh * k, ok: !!(r.id && pats[r.id] && this.blurOkPatient(pats[r.id])) })) };
+      return { known: true, boxes: rows.map(r => ({ x: r.src.x * k, y: r.src.y * k, w: r.src.bw * k, h: r.src.bh * k, ok: !!(r.id && pats[r.id] && this.blurOkPatient(pats[r.id])), pid: r.id || '' })) };
     }
     // 위치 기록이 없는 사진(운영일지에 직접 올린 사진 등): 얼굴을 직접 찾고, 누구인지 알 수 없으므로 모두 블러 대상
     const fa = await this.loadFaceApi();
@@ -2503,8 +2509,9 @@ class Component extends DCLogic {
     const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92));
     return { url: URL.createObjectURL(blob), blurred: n, faces: fb.boxes.length };
   }
-  async faceAsgOpen(key, keepIdx) {
-    this.setState({ faceAsg: { key: key, loading: true, photos: [], idx: keepIdx || 0, picks: [], q: '' } });
+  async faceAsgOpen(key, keepIdx, prevOn) {
+    if (prevOn === undefined) prevOn = !!(this.state.faceAsg && this.state.faceAsg.prevOn);
+    this.setState({ faceAsg: { key: key, loading: true, photos: [], idx: keepIdx || 0, picks: [], q: '', prevOn: prevOn } });
     try {
       const objs = this.jrnPhotoObjs(key, this.state); const photos = [];
       for (const o of objs) {
@@ -2512,8 +2519,40 @@ class Component extends DCLogic {
         const fb = await this.jrnFaceBoxes(key, this.state, o, cv);
         photos.push({ o: o, w: cv.width, h: cv.height, boxes: fb.boxes, known: fb.known });
       }
-      this.setState({ faceAsg: { key: key, loading: false, photos: photos, idx: Math.min(keepIdx || 0, Math.max(0, photos.length - 1)), picks: [], q: '' } });
+      this.setState({ faceAsg: { key: key, loading: false, photos: photos, idx: Math.min(keepIdx || 0, Math.max(0, photos.length - 1)), picks: [], q: '', prevOn: prevOn } });
+      if (prevOn) this.faceAsgPrevBuild();
     } catch (e) { this.setState({ faceAsg: null }); this.flash('얼굴을 찾지 못했습니다 — 네트워크를 확인하고 다시 시도하세요'); }
+  }
+  // 블러 미리보기: 내려받을 때와 같은 방식으로 얼굴을 가린 모습을 만들어 보여 줌 (원본은 그대로)
+  async faceAsgPrevBuild() {
+    const d = this.state.faceAsg; if (!d || !d.photos || !d.photos.length) return;
+    const key = d.key;
+    for (let i = 0; i < d.photos.length; i++) {
+      const ph = d.photos[i]; if (ph.prev) continue;
+      try {
+        const cv = await this.toCanvas(ph.o.url, 2000);
+        ph.boxes.forEach(b => { if (!b.ok) Component.blurRegion(cv, b); });
+        ph.prev = cv.toDataURL('image/jpeg', 0.85);
+      } catch (e) {}
+      const cur = this.state.faceAsg; if (!cur || cur.key !== key) return;
+      this.setState({ faceAsgRev: (this.state.faceAsgRev || 0) + 1 });
+    }
+  }
+  // 얼굴 상자에 마우스를 올렸을 때 보여 줄 정보: 누구인지 · 초상권/생체정보 동의 · 블러 여부와 이유
+  faceInfo(b) {
+    const p = b.pid ? PATIENTS.find(x => x.id === b.pid) : null;
+    const lines = [];
+    let who = '', reason = '';
+    if (b.assigned === '__staff') { who = '직원'; reason = '직원으로 지정 — 선명하게 나갑니다'; }
+    else if (b.assigned === '__blur') { who = '항상 블러로 지정'; reason = '항상 블러로 지정되어 가려집니다'; }
+    else if (p) {
+      who = p.name + (p.room ? ' · ' + p.room : '') + (b.assigned ? '' : ' (자동 인식)');
+      const rev = p.consentRevoked && p.consent !== '동의';
+      lines.push('초상권 동의: ' + (p.consent || '확인전') + (rev ? ' (철회됨)' : ''));
+      lines.push('생체정보(안면) 동의: ' + (p.face || '확인전'));
+      reason = b.ok ? '초상권 동의가 확인되어 선명하게 나갑니다' : (p.consent !== '동의' ? '초상권 동의가 없어 블러합니다 (' + (p.consent || '확인전') + ')' : '생체정보 동의가 없어 블러합니다 (설정 › 개인정보 표시의 기준)');
+    } else { who = '누구인지 모름'; reason = '누구인지 확인되지 않아 안전하게 블러합니다 — 눌러서 지정하세요'; }
+    return { who: who, lines: lines, result: b.ok ? '선명하게 나감' : '블러 처리됨', reason: reason };
   }
   faceAsgSet(sig, v) { this.faceAsgSetMany([sig], v); }
   // 선택한 얼굴 여러 개를 한 번에 지정(환자 지정은 한 명씩, 직원·항상 블러·해제는 여러 개 동시에)
@@ -3232,13 +3271,22 @@ class Component extends DCLogic {
             return {
               faceAsgOpen: !!d, faceAsgLoading: !!(d && d.loading), faceAsgReady: !!(d && !d.loading),
               faceAsgClose: () => this.setState({ faceAsg: null }),
-              faceAsgImg: ph ? ph.o.url : '', faceAsgHasPhoto: !!ph, faceAsgNoFace: !!(ph && !ph.boxes.length),
+              faceAsgImg: ph ? ((d.prevOn && ph.prev) ? ph.prev : ph.o.url) : '', faceAsgHasPhoto: !!ph, faceAsgNoFace: !!(ph && !ph.boxes.length),
               faceAsgTabs: (d && d.photos ? d.photos : []).map((x, i) => ({ label: (i + 1) + '번 사진', cls: i === d.idx ? 'sel-chip' : '', go: () => this.setState({ faceAsg: Object.assign({}, this.state.faceAsg, { idx: i, picks: [] }) }) })),
               faceAsgBoxes: ph ? ph.boxes.map((b, i) => ({
                 style: 'position: absolute; left: ' + (b.x / ph.w * 100) + '%; top: ' + (b.y / ph.h * 100) + '%; width: ' + (b.w / ph.w * 100) + '%; height: ' + (b.h / ph.h * 100) + '%; border: 3px solid ' + (b.ok ? '#22c55e' : '#ef4444') + '; border-radius: 6px; box-sizing: border-box; background: ' + (picks.indexOf(i) >= 0 ? 'rgba(255,255,255,0.3)' : 'transparent') + '; cursor: pointer; padding: 0;',
                 tag: (b.ok ? '선명' : '블러') + (nm(b) ? ' · ' + nm(b) : ''), tagBg: b.ok ? '#16a34a' : '#dc2626',
-                go: () => togglePick(i)
+                go: () => togglePick(i),
+                hv: d.hv === i, ...(() => { const f = this.faceInfo(b); const low = (b.y + b.h / 2) / ph.h > 0.5, right = (b.x + b.w / 2) / ph.w > 0.6;
+                  return { hvWho: f.who, hvLines: f.lines.join('\n'), hvHasLines: f.lines.length > 0, hvResult: f.result, hvResultBg: b.ok ? '#16a34a' : '#dc2626', hvReason: f.reason,
+                    hvPos: (low ? 'bottom: calc(100% + 8px);' : 'top: calc(100% + 8px);') + (right ? ' right: -3px;' : ' left: -3px;') }; })(),
+                hvIn: () => { if ((this.state.faceAsg || {}).hv !== i) this.setState({ faceAsg: Object.assign({}, this.state.faceAsg, { hv: i }) }); },
+                hvOut: () => { if ((this.state.faceAsg || {}).hv === i) this.setState({ faceAsg: Object.assign({}, this.state.faceAsg, { hv: null }) }); }
               })) : [],
+              faceAsgPrevOn: !!(d && d.prevOn), faceAsgPrevOff: !(d && d.prevOn),
+              faceAsgPrevGo: () => { const cur = this.state.faceAsg; if (!cur) return; const on = !cur.prevOn; this.setState({ faceAsg: Object.assign({}, cur, { prevOn: on }) }); if (on) this.faceAsgPrevBuild(); },
+              faceAsgPrevBusy: !!(d && d.prevOn && ph && !ph.prev),
+              faceAsgCount: ph ? '이 사진 얼굴 ' + ph.boxes.length + '개 — 블러 ' + ph.boxes.filter(b => !b.ok).length + ' · 선명 ' + ph.boxes.filter(b => b.ok).length : '',
               faceAsgHasPick: picks.length > 0,
               faceAsgNPick: picks.length ? picks.length + '개 선택' : '선택 없음 — 얼굴 상자를 눌러 고르세요 (여러 개 가능)',
               faceAsgAllGo: () => this.setState({ faceAsg: Object.assign({}, this.state.faceAsg, { picks: ph ? ph.boxes.map((b, i) => i) : [], q: '' }) }),

@@ -87,6 +87,22 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     await p.locator('[data-face-pick] button:has-text("가상환자1")').first().click(); await sleep(1500);
     const lab = await p.locator('[data-face-stage] button[aria-label]').nth(2).getAttribute('aria-label');
     check('지정한 얼굴이 [선명 · 가상환자1]로 표시됨', /선명/.test(lab) && /가상환자1/.test(lab), lab);
+    // 마우스를 올리면 그 사람의 초상권 동의 정보와 블러 여부·이유가 보임
+    await p.locator('[data-face-stage] button[aria-label]').nth(2).hover(); await sleep(300);
+    const tip = await p.locator('[data-face-stage] [role=tooltip]').first().innerText().catch(() => '');
+    check('지정한 얼굴에 마우스를 올리면 환자 이름·초상권 동의·결과(선명)가 보임', /가상환자1/.test(tip) && /초상권 동의/.test(tip) && /선명/.test(tip), tip.replace(/\n/g, ' | '));
+    await p.locator('[data-face-stage] button[aria-label]').nth(1).hover(); await sleep(300);
+    const tip0 = await p.locator('[data-face-stage] [role=tooltip]').first().innerText().catch(() => '');
+    check('동의 보류 환자 얼굴은 [블러 처리됨]과 동의가 없어 가린다는 이유가 보임', /블러 처리됨/.test(tip0) && /초상권 동의: 보류/.test(tip0) && /동의가 없어 블러/.test(tip0), tip0.replace(/\n/g, ' | '));
+    // 블러 미리보기: 사진이 실제로 가려진 모습(data: 이미지)으로 바뀜
+    const src0 = await p.locator('[data-face-stage] img').first().getAttribute('src');
+    await p.locator('[aria-label="얼굴 직접 지정"] button:has-text("블러 미리보기")').click();
+    for (let i = 0; i < 30; i++) { const sv = await p.locator('[data-face-stage] img').first().getAttribute('src'); if (sv !== src0) break; await sleep(300); }
+    const src1 = await p.locator('[data-face-stage] img').first().getAttribute('src');
+    check('[블러 미리보기]를 누르면 가려진 모습으로 사진이 바뀜', src1 !== src0 && /^data:image/.test(src1), (src1 || '').slice(0, 30));
+    check('미리보기 중이라는 안내와 블러·선명 개수가 보임', /블러 미리보기입니다/.test(await p.locator('[aria-label="얼굴 직접 지정"]').innerText()) && /블러 \d+ · 선명 \d+/.test(await p.locator('[aria-label="얼굴 직접 지정"]').innerText()));
+    await p.locator('[aria-label="얼굴 직접 지정"] button:has-text("블러 미리보기")').click(); await sleep(300);
+    check('한 번 더 누르면 원본 사진으로 돌아옴', (await p.locator('[data-face-stage] img').first().getAttribute('src')) === src0);
     await p.locator('[aria-label="얼굴 직접 지정"] button:has-text("완료")').click(); await sleep(500);
     for (let i = 0; i < 40; i++) { const t = await p.locator('[data-blur-bar] [role=status]').innerText().catch(() => ''); if (/명 중/.test(t)) break; await sleep(300); } await sleep(600);
     r = await imgStats();
