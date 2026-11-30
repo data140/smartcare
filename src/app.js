@@ -6205,7 +6205,7 @@ class Component extends DCLogic {
     };
   }
 
-  // 일정 카드의 [일지 작성 / 검수 계속 / 일지 수정] — 설명창 버튼과 같은 동작
+  // 일정 카드의 [AI 출결 등록 / 출결 등록 계속] — 설명창 버튼과 같은 동작
   planLogInfo(p, s) {
     const k = p.date + '|' + p.program;
     const ss = (s.activeSession === k) ? { review: s.review, confirmed: s.confirmed, photos: s.photos } : ((s.sessions || {})[k] || {});
