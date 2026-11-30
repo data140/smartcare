@@ -6199,6 +6199,7 @@ class Component extends DCLogic {
       progLabel: prog, progBg: PB[prog].bg, progFg: PB[prog].fg,
       logLabel: log === '검수' ? '출결등록 중' : log === '확정' ? '출결등록 완료' : '출결등록 전',
       logShort: hiddenLog ? '삭제' : (log === '검수' ? '검수' : log === '확정' ? '확정' : '미작성'),
+      logTag: log === '검수' ? '출결 중' : log === '확정' ? '출결 완료' : '출결 전',
       logBg: LB[log].bg, logFg: LB[log].fg,
       showLog: showLog, hideLog: !showLog
     };
