@@ -14,7 +14,7 @@ const BASE_ATTENDANCE = [];
 const ROLES = ['관리자', '담당자', '보조', '조회'];
 const ROLE_HINT = {
   '관리자': '전체 조회·수정, 명부 삭제, 확정 후 수정, 권한 부여',
-  '담당자': '환자 등록·동의서·일지 작성·검수 확정, 통계 조회',
+  '담당자': '환자 등록·동의서·AI 출결 등록·검수 확정, 통계 조회',
   '보조': '배정 프로그램의 사진 업로드만. 명부·동의서 조회 불가',
   '조회': '통계 대시보드 조회 전용 (개인 식별 정보 마스킹)'
 };
@@ -285,13 +285,13 @@ class Component extends DCLogic {
     const ward = wardNames.find(w => raw.indexOf(w) >= 0) || (((/(\d+)\s*병동/.exec(raw) || [])[0]) || '').replace(/\s+/g, '');
     const inWard = (p) => !ward || (p.room || '').indexOf(ward + ' ') === 0;
     const sched = (p) => fmt(p.date) + ' ' + WDN[new Date(p.date + 'T00:00:00').getDay()] + (p.start ? ' ' + p.start : '') + ' ' + p.program;
-    // a) 일지 미작성 프로그램 목록
-    if (/미작성|안\s*쓴|못\s*쓴/.test(raw) && /목록|리스트|어떤|어느|뭐|무엇|보여|알려|프로그램|일정/.test(raw) && !howto) {
+    // a) 출결등록 전 프로그램 목록
+    if (/미작성|출결\s*등록\s*전|안\s*쓴|못\s*쓴/.test(raw) && /목록|리스트|어떤|어느|뭐|무엇|보여|알려|프로그램|일정/.test(raw) && !howto) {
       const list = iss.unwritten;
       const lines = list.slice(0, 15).map(p => L(sched(p) + (p.staff && p.staff.length ? ' · ' + p.staff.join(', ') : '') + (p.place ? ' · ' + p.place : ''), p.date < today ? 'red' : 'amber'));
-      if (!list.length) lines.push(L('일지가 밀린 프로그램은 없습니다.', 'green'));
-      if (list.length > 15) lines.push(L('외 ' + (list.length - 15) + '건 — 전체는 일지 목록에서 볼 수 있습니다.'));
-      return { title: '일지 미작성 프로그램 ' + list.length + '건', lines, note: '취소된 일정 제외 · 오늘까지의 일정 기준', actions: list.length ? [{ label: '출결 목록 · 검수', go: goLogs('list') }] : [] };
+      if (!list.length) lines.push(L('출결 등록이 밀린 프로그램은 없습니다.', 'green'));
+      if (list.length > 15) lines.push(L('외 ' + (list.length - 15) + '건 — 전체는 출결 목록에서 볼 수 있습니다.'));
+      return { title: '출결등록 전 프로그램 ' + list.length + '건', lines, note: '취소된 일정 제외 · 오늘까지의 일정 기준', actions: list.length ? [{ label: '출결 목록 · 검수', go: goLogs('list') }] : [] };
     }
     // b) 담당자별 일정
     if (/담당자?\s*별|직원\s*별|선생님\s*별|사람\s*별/.test(raw) && /일정|프로그램|스케줄|할\s*일/.test(raw) && !howto) {
@@ -346,7 +346,7 @@ class Component extends DCLogic {
       const incToday = rg.from <= today && rg.to >= today;
       const past = iss.unwritten.filter(p => p.date < today);
       if (incToday) {
-        if (past.length) lines.push(L('지난 일정 중 일지 미작성 ' + past.length + '건 (가장 최근 ' + fmt(past[0].date) + ' ' + past[0].program + ')', 'red'));
+        if (past.length) lines.push(L('지난 일정 중 출결등록 전 ' + past.length + '건 (가장 최근 ' + fmt(past[0].date) + ' ' + past[0].program + ')', 'red'));
         if (iss.review.length) lines.push(L('검수 기다리는 일지 ' + iss.review.length + '건', 'amber'));
         if (!past.length && !iss.review.length) lines.push(L('밀린 일지나 검수는 없습니다.', 'green'));
       }
@@ -357,10 +357,10 @@ class Component extends DCLogic {
       return { title: head, lines, actions, note: list.length ? '일정 ' + list.length + '건 · 취소된 일정 제외' : '' };
     }
     // 2) 미비사항 점검
-    if (/미비|점검|누락|빠진|확인할|문제|미작성|검수|동의서|증명사진/.test(raw) && !/어떻게|방법|하는\s*법/.test(raw)) {
+    if (/미비|점검|누락|빠진|확인할|문제|미작성|출결\s*등록\s*전|검수|동의서|증명사진/.test(raw) && !/어떻게|방법|하는\s*법/.test(raw)) {
       const lines = [
-        L('일지 미작성 ' + iss.unwritten.length + '건' + (iss.unwritten.length ? ' — ' + iss.unwritten.slice(0, 3).map(p => fmt(p.date) + ' ' + p.program).join(', ') + (iss.unwritten.length > 3 ? ' 외' : '') : ''), iss.unwritten.length ? 'red' : 'green'),
-        L('검수 필요 ' + iss.review.length + '건' + (iss.review.length ? ' — ' + iss.review.slice(0, 3).map(p => fmt(p.date) + ' ' + p.program).join(', ') : ''), iss.review.length ? 'amber' : 'green'),
+        L('출결등록 전 ' + iss.unwritten.length + '건' + (iss.unwritten.length ? ' — ' + iss.unwritten.slice(0, 3).map(p => fmt(p.date) + ' ' + p.program).join(', ') + (iss.unwritten.length > 3 ? ' 외' : '') : ''), iss.unwritten.length ? 'red' : 'green'),
+        L('출결등록 중(검수 필요) ' + iss.review.length + '건' + (iss.review.length ? ' — ' + iss.review.slice(0, 3).map(p => fmt(p.date) + ' ' + p.program).join(', ') : ''), iss.review.length ? 'amber' : 'green'),
         L('동의 미완료 재원 환자 ' + iss.noConsent.length + '명' + (iss.noConsent.length ? ' — ' + iss.noConsent.slice(0, 4).map(p => p.name).join(', ') + (iss.noConsent.length > 4 ? ' 외' : '') : ''), iss.noConsent.length ? 'amber' : 'green'),
         L('증명사진 없는 재원 환자 ' + iss.noPhoto.length + '명' + (iss.noPhoto.length ? ' — ' + iss.noPhoto.slice(0, 4).map(p => p.name).join(', ') + (iss.noPhoto.length > 4 ? ' 외' : '') : ''), iss.noPhoto.length ? 'amber' : 'green')
       ];
@@ -413,8 +413,8 @@ class Component extends DCLogic {
     // 5) 사용법 안내
     const FAQ = [
       { k: /일정.*(등록|추가|만들)/, t: '일정 등록', a: ['프로그램 › 캘린더에서 [＋ 일정 등록]을 누르거나, 날짜 칸을 두 번 누르면 바로 등록 창이 열립니다.', '프로그램·장소·대상 병동, 날짜·시간, 정원·담당자를 넣고 저장합니다. 반복 일정도 만들 수 있습니다.'], go: goLogs('calendar') },
-      { k: /일지.*(작성|등록|쓰)/, t: '일지 작성', a: ['캘린더에서 일정을 눌러 [일지 작성하기]를 고르거나, 일지 목록에서 미작성 일지를 엽니다.', '현장사진을 올리면 AI가 얼굴을 찾아 참여자를 자동으로 채웁니다. 확인 후 [확정]하면 출석부에 반영됩니다.'], go: goLogs('list') },
-      { k: /검수|확정/, t: '검수 · 확정', a: ['일지 목록 › 검수 필요에서 일지를 열고, 미확인 인물은 [환자 지정]으로 연결하거나 제외합니다.', '모두 확인되면 [확정]을 누릅니다. 확정된 일지만 출석부·통계에 들어갑니다.'], go: goLogs('list') },
+      { k: /(일지|출결).*(작성|등록|쓰)/, t: 'AI 출결 등록', a: ['캘린더에서 일정을 눌러 [AI 출결 등록]을 고르거나, 출결 목록에서 출결등록 전 항목을 엽니다.', '현장사진을 올리면 AI가 얼굴을 찾아 참여자를 자동으로 채웁니다. 확인 후 [확정]하면 출석부에 반영됩니다.'], go: goLogs('list') },
+      { k: /검수|확정/, t: '검수 · 확정', a: ['출결 목록 › 출결등록 중에서 항목을 열고, 미확인 인물은 [환자 지정]으로 연결하거나 제외합니다.', '모두 확인되면 [확정]을 누릅니다. 확정된 일지만 출석부·통계에 들어갑니다.'], go: goLogs('list') },
       { k: /동의서|서명|동의/, t: '동의서', a: ['서면 동의서는 환자 관리 › 서면 동의서 관리에서 스캔본을 첨부하거나 [캡처해서 넣기]로 넣습니다.', '모바일 전자 동의는 휴대폰·태블릿 화면에서 서명받으면 PC에 자동으로 반영됩니다.'], go: this.aiGo({ pcView: 'consent' }) },
       { k: /증명\s*사진|얼굴\s*사진/, t: '증명사진', a: ['환자 등록 관리에서 환자를 열고 [환자 정보 수정]으로 올립니다.', '일지의 미확인 인물을 [환자 지정]하면 그 얼굴을 증명사진으로 쓸지 물어봅니다.'], go: this.aiGo({ pcView: 'patients' }) },
       { k: /EMR|붙여\s*넣|재원\s*명부/, t: 'EMR 붙여넣기', a: ['환자 등록 관리에서 [EMR 붙여넣기]를 누르고 EMR 재원환자 명부를 복사해 붙여 넣습니다.', '차트번호·입원일이 같으면 같은 환자로 보고 정보만 갱신하며, 명부에서 빠진 환자는 퇴원으로 분류됩니다.'], go: this.aiGo({ pcView: 'patients' }) },
@@ -430,7 +430,7 @@ class Component extends DCLogic {
     // 6) 모르는 질문
     return {
       title: '이렇게 물어보세요',
-      lines: [L('"오늘 할 일" · "미비사항 점검" · "일지 미작성 프로그램 목록"'), L('"3병동 동의 미완료 환자는 누구야?" · "증명사진 없는 환자 몇 명이야?"'), L('"이번 주 담당자별 일정 알려 줘"'), L('"이번 달 미술치료 참여 몇 명?" · "지난달 3병동 통계"'), L('"홍길동 참여 이력" (환자 이름)'), L('"일지 작성 방법" · "동의서 어떻게 받아?"')],
+      lines: [L('"오늘 할 일" · "미비사항 점검" · "출결등록 전 프로그램 목록"'), L('"3병동 동의 미완료 환자는 누구야?" · "증명사진 없는 환자 몇 명이야?"'), L('"이번 주 담당자별 일정 알려 줘"'), L('"이번 달 미술치료 참여 몇 명?" · "지난달 3병동 통계"'), L('"홍길동 참여 이력" (환자 이름)'), L('"AI 출결 등록 방법" · "동의서 어떻게 받아?"')],
       note: '정해진 질문 위주로 답합니다. 환자 정보는 이 시스템 밖으로 나가지 않습니다.'
     };
   }
@@ -474,15 +474,15 @@ class Component extends DCLogic {
     const dotC = { red: '#e03131', amber: '#e8890c', green: '#237a38' };
     // 배지 숫자만큼의 새 소식(밀린 일지 · 검수 필요)을 창을 열면 바로 보여줌
     const newsFmt = (d) => String(d || '').slice(5).replace('-', '/');
-    const news = past.map(p => ({ t: '· ' + newsFmt(p.date) + ' ' + p.program + ' — 일지 미작성', c: 'amber' })).concat(iss.review.map(p => ({ t: '· ' + newsFmt(p.date) + ' ' + p.program + ' — 검수 필요', c: 'red' })));
+    const news = past.map(p => ({ t: '· ' + newsFmt(p.date) + ' ' + p.program + ' — 출결등록 전', c: 'amber' })).concat(iss.review.map(p => ({ t: '· ' + newsFmt(p.date) + ' ' + p.program + ' — 출결등록 중(검수 필요)', c: 'red' })));
     const newsShown = news.slice(0, 8);
     if (news.length > newsShown.length) newsShown.push({ t: '… 외 ' + (news.length - newsShown.length) + '건 (“미비사항 점검”으로 전체 보기)', c: '' });
-    const hint = { t: '오늘 할 일, 미비사항 점검, 미작성 일지 목록, 담당자별 일정, 동의·증명사진 미완료 환자, 통계, 환자 참여 이력, 사용법을 물어보세요.', c: '' };
+    const hint = { t: '오늘 할 일, 미비사항 점검, 출결등록 전 목록, 담당자별 일정, 동의·증명사진 미완료 환자, 통계, 환자 참여 이력, 사용법을 물어보세요.', c: '' };
     const welcome = news.length
       ? { role: 'bot', title: ((s.aiNewAtOpen || 0) > 0 ? '새 소식 ' : '확인할 일 ') + news.length + '건이 있어요', lines: newsShown.concat([hint]), actions: [{ label: '출결 목록 · 검수', go: this.aiGo({ pcView: 'logs', logTab: 'list' }) }] }
       : { role: 'bot', title: '무엇을 도와드릴까요?', lines: [hint] };
     const msgs = (s.aiMsgs && s.aiMsgs.length) ? s.aiMsgs : [welcome];
-    const chipQ = ['오늘 할 일', '내일 일정', '이번 주 일정', '미비사항 점검', '일지 미작성 목록', '이번 주 담당자별 일정', '증명사진 없는 환자 몇 명', '이번 달 통계', '일지 작성 방법'];
+    const chipQ = ['오늘 할 일', '내일 일정', '이번 주 일정', '미비사항 점검', '출결등록 전 목록', '이번 주 담당자별 일정', '증명사진 없는 환자 몇 명', '이번 달 통계', 'AI 출결 등록 방법'];
     return {
       aiShow: true,
       aiOpen: !!s.aiOpen,
@@ -6247,7 +6247,7 @@ class Component extends DCLogic {
       { label: '현장사진 첨부', done: photos > 0, note: photos ? photos + '장' : '없음' },
       { label: 'AI 판독', done: rv.length > 0, note: rv.length ? '완료' : (photos ? '실행 전' : '—') },
       { label: '참여자 검수', done: known.length > 0 && unknown.length === 0, warn: rv.length > 0 && (unknown.length > 0 || known.length === 0), note: rv.length ? (unknown.length ? '미확인 ' + unknown.length + '명' : known.length + '명 확인') : '—' },
-      { label: '일지 확정', done: confirmed, note: confirmed ? '확정' : '—' },
+      { label: '출결등록 완료', done: confirmed, note: confirmed ? '확정' : '—' },
       { label: '출석부 · 통계 반영', done: confirmed && known.length > 0, note: confirmed ? (known.length ? known.length + '명 반영' : '참여자 없음') : '—' }
     ];
     const doneN = steps.filter(x => x.done).length;
@@ -6257,7 +6257,7 @@ class Component extends DCLogic {
     else if (confirmed && known.length) { next = '완료 — 출석부·통계에 반영되었습니다'; tone = 'g'; }
     else if (confirmed) { next = '확정됐지만 참여자가 없습니다 — 참여자를 지정하세요'; tone = 'r'; }
     else if (future && !photos && !rv.length) { next = '진행 예정 — 당일 현장사진을 올려 주세요'; tone = 'b'; }
-    else if (!photos && !rv.length) { next = '일지 미작성 — 현장사진을 올려 주세요'; tone = 'r'; }
+    else if (!photos && !rv.length) { next = '출결등록 전 — 현장사진을 올려 주세요'; tone = 'r'; }
     else if (!rv.length) { next = 'AI 판독을 실행하세요'; tone = 'y'; }
     else if (unknown.length) { next = '미확인 인물 ' + unknown.length + '명 — 환자 지정 또는 제외'; tone = 'y'; }
     else if (!known.length) { next = '참여자를 지정하세요'; tone = 'y'; }

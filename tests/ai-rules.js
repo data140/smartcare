@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* AI 비서 무료 규칙형 질문 시험 (Claude 를 쓰지 않음)
  *   python3 tools/build.py local-staff && node tests/ai-rules.js
- * 일지 미작성 목록 · 병동별 동의 미완료 환자 · 담당자별 일정 · 증명사진 없는 환자 인원 */
+ * 출결등록 전 목록 · 병동별 동의 미완료 환자 · 담당자별 일정 · 증명사진 없는 환자 인원 */
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path');
@@ -27,8 +27,8 @@ const check = (name, ok, extra) => { results.push((ok ? '  ✓ ' : '  ✗ ') + n
     const panel = () => p.locator('[role="dialog"][aria-label="AI 비서"]').innerText();
     const ask = async (q) => { await p.fill('input[aria-label="질문 입력"]', q); await p.click('button[aria-label="보내기"]'); await p.waitForTimeout(900); return panel(); };
 
-    let t = await ask('일지 미작성인 프로그램 목록 보여 줘');
-    check('일지 미작성 프로그램 목록', /일지 미작성 프로그램 2건/.test(t) && t.includes('미술치료') && t.includes('음악치료'));
+    let t = await ask('출결등록 전인 프로그램 목록 보여 줘');
+    check('출결등록 전 프로그램 목록', /출결등록 전 프로그램 2건/.test(t) && t.includes('미술치료') && t.includes('음악치료'));
     t = await ask('3병동 동의 미완료 환자는 누구야?');
     const last3 = t.slice(t.lastIndexOf('3병동 동의 미완료 환자'));
     check('3병동 동의 미완료 환자 명단', /3병동 동의 미완료 환자 1명/.test(t) && last3.includes('가상환자3') && !last3.includes('가상환자1 ') && !last3.includes('가상환자4'));
