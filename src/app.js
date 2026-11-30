@@ -8134,9 +8134,9 @@ class Component extends DCLogic {
     const minus = (n) => { const d = new Date(REF); d.setDate(d.getDate() - n); return isoOf(d); };
     const attPresets = [
       { label: '오늘', from: isoOf(REF), to: isoOf(REF) },
-      { label: '최근 7일', from: minus(6), to: isoOf(REF) },
       { label: '이번 달', from: isoOf(new Date(REF.getFullYear(), REF.getMonth(), 1)), to: isoOf(new Date(REF.getFullYear(), REF.getMonth() + 1, 0)) },
-      { label: '지난달', from: isoOf(new Date(REF.getFullYear(), REF.getMonth() - 1, 1)), to: isoOf(new Date(REF.getFullYear(), REF.getMonth(), 0)) }
+      { label: '6개월', from: isoOf(new Date(REF.getFullYear(), REF.getMonth() - 6, REF.getDate() + 1)), to: isoOf(REF) },
+      { label: '1년', from: isoOf(new Date(REF.getFullYear() - 1, REF.getMonth(), REF.getDate() + 1)), to: isoOf(REF) }
     ];
 
     const todayIsoV = this.todayIso();
