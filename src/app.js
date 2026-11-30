@@ -6210,8 +6210,8 @@ class Component extends DCLogic {
     const rv = ss.review || [], photos = (ss.photos || []).filter(x => x && x.url).length;
     const confirmed = !!ss.confirmed && rv.length > 0, started = photos || rv.length;
     return {
-      label: confirmed ? '일지 수정' : started ? '검수 계속' : '일지 작성',
-      icon: confirmed ? 'ph ph-pencil-simple' : started ? 'ph ph-user-check' : 'ph ph-note-pencil',
+      label: started && !confirmed ? '검수 계속' : 'AI 출결 등록',
+      icon: started && !confirmed ? 'ph ph-user-check' : 'ph ph-scan-smiley',
       cls: confirmed ? 'btn btn-secondary' : 'btn btn-primary',
       go: () => {
         if (started || confirmed) {
@@ -6287,8 +6287,8 @@ class Component extends DCLogic {
       hvProgram: p.program,
       // 우측 상단 버튼: 미작성 → 일지 작성하기 · 작성 중 → 검수 계속 · 확정 → 일지 수정
       hvActShow: !cancelled,
-      hvActLabel: confirmed ? '일지 수정' : (photos || rv.length) ? '검수 계속' : '일지 작성하기',
-      hvActIcon: confirmed ? 'ph ph-pencil-simple' : (photos || rv.length) ? 'ph ph-user-check' : 'ph ph-note-pencil',
+      hvActLabel: (!confirmed && (photos || rv.length)) ? '검수 계속' : 'AI 출결 등록',
+      hvActIcon: (!confirmed && (photos || rv.length)) ? 'ph ph-user-check' : 'ph ph-scan-smiley',
       hvActCls: confirmed ? 'btn btn-secondary' : 'btn btn-primary',
       hvAct: () => {
         clearTimeout(this._hvT);
@@ -8134,9 +8134,9 @@ class Component extends DCLogic {
     const minus = (n) => { const d = new Date(REF); d.setDate(d.getDate() - n); return isoOf(d); };
     const attPresets = [
       { label: '오늘', from: isoOf(REF), to: isoOf(REF) },
-      { label: '최근 7일', from: minus(6), to: isoOf(REF) },
       { label: '이번 달', from: isoOf(new Date(REF.getFullYear(), REF.getMonth(), 1)), to: isoOf(new Date(REF.getFullYear(), REF.getMonth() + 1, 0)) },
-      { label: '지난달', from: isoOf(new Date(REF.getFullYear(), REF.getMonth() - 1, 1)), to: isoOf(new Date(REF.getFullYear(), REF.getMonth(), 0)) }
+      { label: '6개월', from: isoOf(new Date(REF.getFullYear(), REF.getMonth() - 6, REF.getDate() + 1)), to: isoOf(REF) },
+      { label: '1년', from: isoOf(new Date(REF.getFullYear() - 1, REF.getMonth(), REF.getDate() + 1)), to: isoOf(REF) }
     ];
 
     const todayIsoV = this.todayIso();
