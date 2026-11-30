@@ -3176,7 +3176,7 @@ class Component extends DCLogic {
       jrnSt: j ? ({ before: '작성 전', doing: '작성 중', done: '완료' })[stOf(j.p)] : '', jrnIsDone: !!(j && stOf(j.p) === 'done'), jrnNotDone: !!(j && stOf(j.p) !== 'done'),
       jrnDoneGo: () => { if (!j) return; this.jrnLearnFlush(); const cur = (this.state.journals || {})[selKey]; const nxt = !(cur && cur.done); const all = Object.assign({}, this.state.journals || {}, { [selKey]: Object.assign({ f: j.f, at: Date.now(), by: this._userName || '' }, cur || {}, { done: nxt }) }); this.setState({ journals: all }); this.jrnFlush(); this.flash(nxt ? '운영일지를 완료로 표시했습니다' : '작성 중으로 되돌렸습니다'); },
       jrnPlans: rows.map(p => { const k = this.jrnKeyOf(p); const sst = stOf(p); const on = k === selKey;
-        return { title: p.program, date: p.date.slice(5).replace('-', '/') + (p.start ? ' ' + p.start : ''), st: ({ before: '작성 전', doing: '작성 중', done: '완료' })[sst], stFg: sst === 'before' ? 'var(--color-neutral-400)' : '#ffffff', stBg: sst === 'before' ? 'var(--color-neutral-800)' : (sst === 'done' ? 'oklch(0.52 0.12 150)' : 'var(--color-accent-800)'), on: on, off: !on, cls: on ? 'sel-chip' : '', go: () => { this.setState({ jrnSel: k }); } }; }),
+        return { title: p.program, dateFg: on ? '#e6ebff' : 'var(--color-neutral-500)', date: p.date.slice(5).replace('-', '/') + (p.start ? ' ' + p.start : ''), st: ({ before: '작성 전', doing: '작성 중', done: '완료' })[sst], stFg: sst === 'before' ? (on ? '#ffffff' : 'var(--color-text)') : '#ffffff', stBg: sst === 'before' ? (on ? 'rgba(255,255,255,0.24)' : 'var(--color-neutral-800)') : (sst === 'done' ? 'oklch(0.52 0.12 150)' : 'var(--color-accent-800)'), on: on, off: !on, cls: on ? 'sel-chip' : '', go: () => { this.setState({ jrnSel: k }); } }; }),
       jrnNone: rows.length === 0, jrnHas: !!j,
       jrnTitle: j ? j.p.program : '', jrnWhen: j ? j.dateTxt + (j.timeTxt ? ' ' + j.timeTxt : '') : '',
       jrnPhotos: j ? j.photos.map((u, i) => ({ u, hasL: i > 0, hasR: i < j.photos.length - 1,
@@ -12313,8 +12313,8 @@ class Component extends DCLogic {
         return {
           mHasCards: all.length > 0,
           mFilterOpts: ['전체', '미작성', '검수 필요', '검수 완료'].map(k => ({
-            label: k, n: cnt(k), on: f === k, off: f !== k,
-            numColor: k === '미작성' && cnt(k) > 0 ? '#ff6b5e' : (k === '검수 필요' && cnt(k) > 0 ? '#ffb23d' : 'var(--color-text)'),
+            label: ({ '미작성': '출결등록 전', '검수 필요': '출결등록 중', '검수 완료': '출결등록 완료' })[k] || k, n: cnt(k), on: f === k, off: f !== k,
+            numColor: k === '미작성' && cnt(k) > 0 ? 'var(--sc-num-red)' : (k === '검수 필요' && cnt(k) > 0 ? 'var(--sc-num-amber)' : 'var(--color-text)'),
             go: () => this.setState({ mLogFilter: k })
           })),
           _mStates: all, _mFilter: f,
