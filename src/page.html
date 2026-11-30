@@ -1518,7 +1518,7 @@
                           <span style="font-size: 13px; font-weight: {{ ch.weight }}; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: {{ ch.strike }};">{{ ch.label }}</span>
                           <span style="display: flex; gap: 3px; flex-wrap: wrap;">
                             <span title="진행 상태" style="font-weight: 700; font-size: 10.5px; line-height: 1.45; padding: 0 6px; border-radius: 999px; background: {{ ch.progBg }}; color: {{ ch.progFg }}; white-space: nowrap; box-shadow: inset 0 1px 0 rgba(233,233,237,0.12);">{{ ch.progLabel }}</span>
-                            <sc-if value="{{ ch.showLog }}" hint-placeholder-val="{{ false }}"><span title="{{ ch.logLabel }}" style="font-weight: 700; font-size: 10.5px; line-height: 1.45; padding: 0 6px; border-radius: 999px; background: {{ ch.logBg }}; color: {{ ch.logFg }}; white-space: nowrap; box-shadow: inset 0 1px 0 rgba(233,233,237,0.12);">{{ ch.logShort }}</span></sc-if>
+                            <sc-if value="{{ ch.showLog }}" hint-placeholder-val="{{ false }}"><span title="{{ ch.logLabel }}" style="font-weight: 700; font-size: 10.5px; line-height: 1.45; padding: 0 6px; border-radius: 999px; background: {{ ch.logBg }}; color: {{ ch.logFg }}; white-space: nowrap; box-shadow: inset 0 1px 0 rgba(233,233,237,0.12);">{{ ch.logTag }}</span></sc-if>
                           </span>
                         </span>
                       </sc-for>
