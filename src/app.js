@@ -628,6 +628,7 @@ class Component extends DCLogic {
   }
 
   componentDidUpdate(prevProps, prevStateArg) {
+    try { this.attachResizables(); } catch (e) {}
     // 로그인 직후에 보안 경보 분석을 바로 돌림 (예전에는 화면을 연 지 4초 뒤 한 번 + 1분마다였고, 로그인 화면에 머문 사이 그 한 번이 지나가 경보등이 늦게 켜짐)
     if (prevStateArg && !prevStateArg.logged && this.state.logged) { [3000, 10000, 25000].forEach(ms => setTimeout(() => { try { this.secScanAudit(); } catch (e) {} }, ms)); }
     this.applyUiScale();
@@ -756,7 +757,68 @@ class Component extends DCLogic {
     window.__scKeys = () => Component.lsKeys().map(k => Component.unKey(k)).filter(Boolean);
   }
 
+  // ───── 창 크기 조절: data-resizable="이름" 이 붙은 창은 네 변·네 모서리를 끌어 크기를 바꾸고(기억함), [화면 가득]·[기본 크기] 단추를 쓸 수 있음 ─────
+  attachResizables() {
+    if (typeof document === 'undefined') return;
+    document.querySelectorAll('[data-resizable]').forEach(el => { if (!el.__scRz) { el.__scRz = true; this.initResizable(el); } });
+  }
+  initResizable(el) {
+    const id = el.getAttribute('data-resizable');
+    const orig = el.getAttribute('style') || '';
+    const KEY = 'sc.dlgRect.v1', MIN_W = 360, MIN_H = 260;
+    const store = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
+    const save = (r) => { const m = store(); if (r) m[id] = r; else delete m[id]; try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) {} };
+    const clamp = (r) => { const W = window.innerWidth, H = window.innerHeight; const w = Math.max(Math.min(MIN_W, W - 8), Math.min(W - 8, r.w)), h = Math.max(Math.min(MIN_H, H - 8), Math.min(H - 8, r.h)); return { w: Math.round(w), h: Math.round(h), l: Math.round(Math.max(4, Math.min(W - w - 4, r.l))), t: Math.round(Math.max(4, Math.min(H - h - 4, r.t))) }; };
+    const apply = (r) => { Object.assign(el.style, { position: 'fixed', margin: '0', left: r.l + 'px', top: r.t + 'px', width: r.w + 'px', height: r.h + 'px', maxWidth: 'none', maxHeight: 'none' }); };
+    const reset = () => { el.setAttribute('style', orig); el.style.position = 'relative'; el.__scFit = false; save(null); };
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    const stored = store()[id]; if (stored && stored.w) apply(clamp(stored));
+    const rectNow = () => { const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, w: b.width, h: b.height }; };
+    // 네 변 + 네 모서리 손잡이
+    // 창 가장자리 안쪽(overflow 에 잘리지 않게)에 둠
+    const dirs = { n: 'top:0;left:14px;right:14px;height:8px;cursor:ns-resize', s: 'bottom:0;left:14px;right:14px;height:8px;cursor:ns-resize', e: 'right:0;top:14px;bottom:14px;width:8px;cursor:ew-resize', w: 'left:0;top:14px;bottom:14px;width:8px;cursor:ew-resize',
+      ne: 'top:0;right:0;width:16px;height:16px;cursor:nesw-resize', nw: 'top:0;left:0;width:16px;height:16px;cursor:nwse-resize', se: 'bottom:0;right:0;width:16px;height:16px;cursor:nwse-resize', sw: 'bottom:0;left:0;width:16px;height:16px;cursor:nesw-resize' };
+    Object.keys(dirs).forEach(d => {
+      const h = document.createElement('div'); h.setAttribute('data-rz', d); h.setAttribute('aria-hidden', 'true'); h.title = '끌어서 창 크기 조절';
+      h.style.cssText = 'position:absolute;z-index:30;touch-action:none;background:transparent;' + dirs[d];
+      const begin = (cx, cy, kind) => {
+        const r0 = rectNow(); apply(r0); el.__scFit = false;
+        const sx = cx, sy = cy;
+        const mv = (x, y) => {
+          const dx = x - sx, dy = y - sy; let l = r0.l, t = r0.t, w = r0.w, hh = r0.h;
+          if (d.indexOf('e') >= 0) w = r0.w + dx;
+          if (d.indexOf('s') >= 0) hh = r0.h + dy;
+          if (d.indexOf('w') >= 0) { w = r0.w - dx; l = r0.l + dx; if (w < MIN_W) { l = r0.l + r0.w - MIN_W; w = MIN_W; } }
+          if (d.indexOf('n') >= 0) { hh = r0.h - dy; t = r0.t + dy; if (hh < MIN_H) { t = r0.t + r0.h - MIN_H; hh = MIN_H; } }
+          apply(clamp({ l: l, t: t, w: w, h: hh }));
+        };
+        const onMove = kind === 'touch' ? (ev) => { ev.preventDefault(); const q = ev.touches[0]; if (q) mv(q.clientX, q.clientY); } : (ev) => mv(ev.clientX, ev.clientY);
+        const mvName = kind === 'touch' ? 'touchmove' : 'mousemove', upName = kind === 'touch' ? 'touchend' : 'mouseup';
+        // 끄는 동안 투명 덮개를 씌움: 미리보기(iframe) 위를 지나도 마우스·터치 움직임이 끊기지 않게
+        const shield = document.createElement('div'); shield.style.cssText = 'position:fixed;inset:0;z-index:2147483000;cursor:' + h.style.cursor + ';background:transparent;touch-action:none;'; document.body.appendChild(shield);
+        const up = () => { window.removeEventListener(mvName, onMove); window.removeEventListener(upName, up); if (kind === 'touch') window.removeEventListener('touchcancel', up); shield.remove(); document.body.style.userSelect = ''; save(rectNow()); };
+        document.body.style.userSelect = 'none';
+        window.addEventListener(mvName, onMove, { passive: false }); window.addEventListener(upName, up); if (kind === 'touch') window.addEventListener('touchcancel', up);
+      };
+      h.addEventListener('mousedown', (e) => { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); begin(e.clientX, e.clientY, 'mouse'); });
+      h.addEventListener('touchstart', (e) => { const q = e.touches[0]; if (!q) return; e.preventDefault(); e.stopPropagation(); begin(q.clientX, q.clientY, 'touch'); }, { passive: false });
+      el.appendChild(h);
+    });
+    el.__scFitGo = () => { if (el.__scFit && el.__scPrev) { apply(clamp(el.__scPrev)); el.__scFit = false; save(rectNow()); return; } el.__scPrev = rectNow(); apply(clamp({ l: 8, t: 8, w: window.innerWidth - 16, h: window.innerHeight - 16 })); el.__scFit = true; save(rectNow()); };
+    el.__scReset = reset;
+  }
+
   componentDidMount() {
+    if (!this._rzClick) {
+      this._rzClick = (e) => {
+        const f = e.target && e.target.closest && e.target.closest('[data-dlg-fit],[data-dlg-reset]'); if (!f) return;
+        const el = f.closest('[data-resizable]'); if (!el) return;
+        e.preventDefault(); e.stopPropagation();
+        if (f.hasAttribute('data-dlg-fit')) el.__scFitGo && el.__scFitGo(); else el.__scReset && el.__scReset();
+      };
+      document.addEventListener('click', this._rzClick, true);
+      window.addEventListener('resize', () => { document.querySelectorAll('[data-resizable]').forEach(el => { if (el.style.position === 'fixed' && el.__scFit) el.__scFitGo && (el.__scFit = false, el.__scFitGo()); }); });
+    }
     this._onPop = (e) => {
       // 로그인 화면에서 뒤로가기: 로그아웃 전에 쌓인 이 앱의 화면 기록을 한 번에 거슬러 올라가 앱을 벗어남 (예전에는 같은 로그인 화면이 계속 남았음)
       if (!this.state.logged) {
@@ -1395,6 +1457,12 @@ class Component extends DCLogic {
         const keys = Array.from(new Set((sel.length ? sel : curItems).map(x => x.g.key)));
         if (keys.length === 1) { this.faceAsgOpen(keys[0]); return; }
         this.flash(keys.length ? '얼굴 지정은 한 번에 하나의 일지(날짜·프로그램)씩 합니다 — 한 일지의 사진을 고르거나 그 일지 폴더를 열어 주세요' : '지정할 사진이 없습니다');
+      },
+      alCurPrev: () => {
+        const sel = curItems.filter(x => (this.state.alSel || {})[x.id]);
+        const keys = Array.from(new Set((sel.length ? sel : curItems).map(x => x.g.key)));
+        if (keys.length === 1) { this.faceAsgOpen(keys[0], 0, true); return; }
+        this.flash(keys.length ? '블러 미리보기는 한 번에 하나의 일지(날짜·프로그램)씩 볼 수 있습니다 — 한 일지의 사진을 고르거나 그 일지 폴더를 열어 주세요' : '미리 볼 사진이 없습니다');
       },
       // 6a [받기 ▾]: 사진을 고르면 '선택한 사진 받기'가 기본, 아니면 '이 그룹 받기'
       ...(() => {
@@ -2436,7 +2504,7 @@ class Component extends DCLogic {
     const asg = (this.faceAsgMap()[key] || {}); const pats = {}; PATIENTS.forEach(p => { if (p && p.id) pats[p.id] = p; });
     r.boxes.forEach(b => {
       b.sig = this.faceSig(o, b, cv); b.auto = b.ok; const v = asg[b.sig];
-      if (v) { b.assigned = v; b.ok = v === '__staff' ? true : v === '__blur' ? false : !!(pats[v] && this.blurOkPatient(pats[v])); }
+      if (v) { b.assigned = v; if (v !== '__staff' && v !== '__blur') b.pid = v; b.ok = v === '__staff' ? true : v === '__blur' ? false : !!(pats[v] && this.blurOkPatient(pats[v])); }
     });
     return r;
   }
@@ -2446,7 +2514,7 @@ class Component extends DCLogic {
     const rows = (sess.review || []).filter(r => r && r.src && o.id && r.src.pid === o.id && r.src.w);
     if (rows.length) {
       const k = cv.width / rows[0].src.w;
-      return { known: true, boxes: rows.map(r => ({ x: r.src.x * k, y: r.src.y * k, w: r.src.bw * k, h: r.src.bh * k, ok: !!(r.id && pats[r.id] && this.blurOkPatient(pats[r.id])) })) };
+      return { known: true, boxes: rows.map(r => ({ x: r.src.x * k, y: r.src.y * k, w: r.src.bw * k, h: r.src.bh * k, ok: !!(r.id && pats[r.id] && this.blurOkPatient(pats[r.id])), pid: r.id || '' })) };
     }
     // 위치 기록이 없는 사진(운영일지에 직접 올린 사진 등): 얼굴을 직접 찾고, 누구인지 알 수 없으므로 모두 블러 대상
     const fa = await this.loadFaceApi();
@@ -2503,8 +2571,9 @@ class Component extends DCLogic {
     const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92));
     return { url: URL.createObjectURL(blob), blurred: n, faces: fb.boxes.length };
   }
-  async faceAsgOpen(key, keepIdx) {
-    this.setState({ faceAsg: { key: key, loading: true, photos: [], idx: keepIdx || 0, picks: [], q: '' } });
+  async faceAsgOpen(key, keepIdx, prevOn) {
+    if (prevOn === undefined) prevOn = !!(this.state.faceAsg && this.state.faceAsg.prevOn);
+    this.setState({ faceAsg: { key: key, loading: true, photos: [], idx: keepIdx || 0, picks: [], q: '', prevOn: prevOn } });
     try {
       const objs = this.jrnPhotoObjs(key, this.state); const photos = [];
       for (const o of objs) {
@@ -2512,8 +2581,40 @@ class Component extends DCLogic {
         const fb = await this.jrnFaceBoxes(key, this.state, o, cv);
         photos.push({ o: o, w: cv.width, h: cv.height, boxes: fb.boxes, known: fb.known });
       }
-      this.setState({ faceAsg: { key: key, loading: false, photos: photos, idx: Math.min(keepIdx || 0, Math.max(0, photos.length - 1)), picks: [], q: '' } });
+      this.setState({ faceAsg: { key: key, loading: false, photos: photos, idx: Math.min(keepIdx || 0, Math.max(0, photos.length - 1)), picks: [], q: '', prevOn: prevOn } });
+      if (prevOn) this.faceAsgPrevBuild();
     } catch (e) { this.setState({ faceAsg: null }); this.flash('얼굴을 찾지 못했습니다 — 네트워크를 확인하고 다시 시도하세요'); }
+  }
+  // 블러 미리보기: 내려받을 때와 같은 방식으로 얼굴을 가린 모습을 만들어 보여 줌 (원본은 그대로)
+  async faceAsgPrevBuild() {
+    const d = this.state.faceAsg; if (!d || !d.photos || !d.photos.length) return;
+    const key = d.key;
+    for (let i = 0; i < d.photos.length; i++) {
+      const ph = d.photos[i]; if (ph.prev) continue;
+      try {
+        const cv = await this.toCanvas(ph.o.url, 2000);
+        ph.boxes.forEach(b => { if (!b.ok) Component.blurRegion(cv, b); });
+        ph.prev = cv.toDataURL('image/jpeg', 0.85);
+      } catch (e) {}
+      const cur = this.state.faceAsg; if (!cur || cur.key !== key) return;
+      this.setState({ faceAsgRev: (this.state.faceAsgRev || 0) + 1 });
+    }
+  }
+  // 얼굴 상자에 마우스를 올렸을 때 보여 줄 정보: 누구인지 · 초상권/생체정보 동의 · 블러 여부와 이유
+  faceInfo(b) {
+    const p = b.pid ? PATIENTS.find(x => x.id === b.pid) : null;
+    const lines = [];
+    let who = '', reason = '';
+    if (b.assigned === '__staff') { who = '직원'; reason = '직원으로 지정 — 선명하게 나갑니다'; }
+    else if (b.assigned === '__blur') { who = '항상 블러로 지정'; reason = '항상 블러로 지정되어 가려집니다'; }
+    else if (p) {
+      who = p.name + (p.room ? ' · ' + p.room : '') + (b.assigned ? '' : ' (자동 인식)');
+      const rev = p.consentRevoked && p.consent !== '동의';
+      lines.push('초상권 동의: ' + (p.consent || '확인전') + (rev ? ' (철회됨)' : ''));
+      lines.push('생체정보(안면) 동의: ' + (p.face || '확인전'));
+      reason = b.ok ? '초상권 동의가 확인되어 선명하게 나갑니다' : (p.consent !== '동의' ? '초상권 동의가 없어 블러합니다 (' + (p.consent || '확인전') + ')' : '생체정보 동의가 없어 블러합니다 (설정 › 개인정보 표시의 기준)');
+    } else { who = '누구인지 모름'; reason = '누구인지 확인되지 않아 안전하게 블러합니다 — 눌러서 지정하세요'; }
+    return { who: who, lines: lines, result: b.ok ? '선명하게 나감' : '블러 처리됨', reason: reason };
   }
   faceAsgSet(sig, v) { this.faceAsgSetMany([sig], v); }
   // 선택한 얼굴 여러 개를 한 번에 지정(환자 지정은 한 명씩, 직원·항상 블러·해제는 여러 개 동시에)
@@ -3232,13 +3333,22 @@ class Component extends DCLogic {
             return {
               faceAsgOpen: !!d, faceAsgLoading: !!(d && d.loading), faceAsgReady: !!(d && !d.loading),
               faceAsgClose: () => this.setState({ faceAsg: null }),
-              faceAsgImg: ph ? ph.o.url : '', faceAsgHasPhoto: !!ph, faceAsgNoFace: !!(ph && !ph.boxes.length),
+              faceAsgImg: ph ? ((d.prevOn && ph.prev) ? ph.prev : ph.o.url) : '', faceAsgHasPhoto: !!ph, faceAsgNoFace: !!(ph && !ph.boxes.length),
               faceAsgTabs: (d && d.photos ? d.photos : []).map((x, i) => ({ label: (i + 1) + '번 사진', cls: i === d.idx ? 'sel-chip' : '', go: () => this.setState({ faceAsg: Object.assign({}, this.state.faceAsg, { idx: i, picks: [] }) }) })),
               faceAsgBoxes: ph ? ph.boxes.map((b, i) => ({
                 style: 'position: absolute; left: ' + (b.x / ph.w * 100) + '%; top: ' + (b.y / ph.h * 100) + '%; width: ' + (b.w / ph.w * 100) + '%; height: ' + (b.h / ph.h * 100) + '%; border: 3px solid ' + (b.ok ? '#22c55e' : '#ef4444') + '; border-radius: 6px; box-sizing: border-box; background: ' + (picks.indexOf(i) >= 0 ? 'rgba(255,255,255,0.3)' : 'transparent') + '; cursor: pointer; padding: 0;',
                 tag: (b.ok ? '선명' : '블러') + (nm(b) ? ' · ' + nm(b) : ''), tagBg: b.ok ? '#16a34a' : '#dc2626',
-                go: () => togglePick(i)
+                go: () => togglePick(i),
+                hv: d.hv === i, ...(() => { const f = this.faceInfo(b); const low = (b.y + b.h / 2) / ph.h > 0.5, right = (b.x + b.w / 2) / ph.w > 0.6;
+                  return { hvWho: f.who, hvLines: f.lines.join('\n'), hvHasLines: f.lines.length > 0, hvResult: f.result, hvResultBg: b.ok ? '#16a34a' : '#dc2626', hvReason: f.reason,
+                    hvPos: (low ? 'bottom: calc(100% + 8px);' : 'top: calc(100% + 8px);') + (right ? ' right: -3px;' : ' left: -3px;') }; })(),
+                hvIn: () => { if ((this.state.faceAsg || {}).hv !== i) this.setState({ faceAsg: Object.assign({}, this.state.faceAsg, { hv: i }) }); },
+                hvOut: () => { if ((this.state.faceAsg || {}).hv === i) this.setState({ faceAsg: Object.assign({}, this.state.faceAsg, { hv: null }) }); }
               })) : [],
+              faceAsgPrevOn: !!(d && d.prevOn), faceAsgPrevOff: !(d && d.prevOn),
+              faceAsgPrevGo: () => { const cur = this.state.faceAsg; if (!cur) return; const on = !cur.prevOn; this.setState({ faceAsg: Object.assign({}, cur, { prevOn: on }) }); if (on) this.faceAsgPrevBuild(); },
+              faceAsgPrevBusy: !!(d && d.prevOn && ph && !ph.prev),
+              faceAsgCount: ph ? '이 사진 얼굴 ' + ph.boxes.length + '개 — 블러 ' + ph.boxes.filter(b => !b.ok).length + ' · 선명 ' + ph.boxes.filter(b => b.ok).length : '',
               faceAsgHasPick: picks.length > 0,
               faceAsgNPick: picks.length ? picks.length + '개 선택' : '선택 없음 — 얼굴 상자를 눌러 고르세요 (여러 개 가능)',
               faceAsgAllGo: () => this.setState({ faceAsg: Object.assign({}, this.state.faceAsg, { picks: ph ? ph.boxes.map((b, i) => i) : [], q: '' }) }),
@@ -3420,16 +3530,38 @@ class Component extends DCLogic {
     return out;
   }
 
+  // 확대 보기: 휠을 한 칸씩 돌릴 때마다 조금씩(20%) 확대·축소, 마우스가 가리키는 지점을 기준으로 유지
+  zoomWheel(e, box) {
+    const im = box.querySelector('img'); const fit = this._zoomFitW; if (!im || !fit) return;
+    const cur = this.state.zoomScale || 1;
+    const ns = Math.max(1, Math.min(10, Math.round(cur * (e.deltaY < 0 ? 1.2 : 1 / 1.2) * 100) / 100));
+    if (ns === cur) return;
+    const r = im.getBoundingClientRect();
+    const px = Math.max(0, Math.min(1, (e.clientX - r.left) / (r.width || 1))), py = Math.max(0, Math.min(1, (e.clientY - r.top) / (r.height || 1)));
+    im.style.width = Math.round(fit * ns) + 'px';
+    box.style.overflow = ns > 1.01 ? 'auto' : 'hidden';
+    const r2 = im.getBoundingClientRect();
+    box.scrollLeft += (r2.left + px * r2.width) - e.clientX; box.scrollTop += (r2.top + py * r2.height) - e.clientY;
+    this.setState({ zoomScale: ns });
+  }
+
   cropFace(cv, box) {
+    // 얼굴 목록·증명사진 후보용 얼굴 사진: 원본 화소를 최대한 살리고(최대 320px), 작은 얼굴은 224px 이상으로 부드럽게 키움
     const side = Math.max(box.width, box.height) * 1.5;
     const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
-    const c = document.createElement('canvas');
-    c.width = 112; c.height = 112;
+    const out = Math.round(Math.max(224, Math.min(320, side)));
+    const c = document.createElement('canvas'); c.width = out; c.height = out;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#1c1e2c';
-    ctx.fillRect(0, 0, 112, 112);
-    ctx.drawImage(cv, cx - side / 2, cy - side / 2, side, side, 0, 0, 112, 112);
-    return c.toDataURL('image/jpeg', 0.85);
+    ctx.fillStyle = '#1c1e2c'; ctx.fillRect(0, 0, out, out);
+    try {
+      const u = this.upscaleSharp(cv, cx - side / 2, cy - side / 2, side, side, out, out);
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(u, 0, 0, out, out);
+    } catch (e) {
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(cv, cx - side / 2, cy - side / 2, side, side, 0, 0, out, out);
+    }
+    return c.toDataURL('image/jpeg', 0.9);
   }
 
   async analyzePhotos(opts) {
@@ -4484,7 +4616,7 @@ class Component extends DCLogic {
       url = ph && ph.url;
       if (url && url.indexOf('wph:') === 0) url = (this._wphCache || {})[url.slice(4)] || null;
     }
-    if (!url) return row && row.crop ? { url: row.crop, px: 112 } : null;
+    if (!url) return row && row.crop ? { url: row.crop, px: 224 } : null;
     const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
     const k = im.width / (src.w || im.width);
     let bw = src.bw * k, bh = src.bh * k;
@@ -9890,34 +10022,55 @@ class Component extends DCLogic {
                 style: { width: 'min(860px, 100%)', height: '74vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', padding: '12px', boxSizing: 'border-box', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-lg)', background: 'var(--color-neutral-900)', cursor: 'default', color: 'var(--color-neutral-400)', fontSize: '14px' }
               }, 'PDF를 불러오는 중…')
             : (() => {
+                // 확대 보기: 처음에는 창 안에 꽉 맞춰 보이고(작은 사진도 키워서), 마우스 휠로 조금씩 확대·축소, 끌어서 이동
                 const sc = s.zoomScale || 1;
                 const fitW = this._zoomFitW || 0;
-                const imgStyle = sc === 1 || !fitW
+                const imgStyle = !fitW
                   ? { maxWidth: '100%', maxHeight: '100%', width: 'auto', height: 'auto', objectFit: 'contain', display: 'block', margin: 'auto' }
-                  : { width: Math.round(fitW * sc) + 'px', maxWidth: 'none', maxHeight: 'none', height: 'auto', display: 'block', margin: '0 auto' };
+                  : { width: Math.round(fitW * sc) + 'px', maxWidth: 'none', maxHeight: 'none', height: 'auto', display: 'block', margin: 'auto', flex: 'none' };
                 return React.createElement('div', {
                   key: 'imgv',
+                  ref: (el) => {
+                    if (!el) return;
+                    if (!el.__scWz) { el.__scWz = true; el.addEventListener('wheel', (e) => { e.preventDefault(); this.zoomWheel(e, el); }, { passive: false }); }
+                    // 창 크기가 바뀌면(화면 가득 등) 맞춤 크기를 다시 계산
+                    const im = el.querySelector('img');
+                    if (im && im.naturalWidth) {
+                      const w = Math.max(40, Math.floor(Math.min(el.clientWidth - 24, (el.clientHeight - 24) * im.naturalWidth / im.naturalHeight)));
+                      if (w !== this._zoomFitW) { this._zoomFitW = w; setTimeout(() => this.setState({ zoomFitRev: (this.state.zoomFitRev || 0) + 1 }), 0); }
+                    }
+                  },
                   onClick: (e) => e.stopPropagation(),
-                  onDoubleClick: (e) => { e.stopPropagation(); this.setState({ zoomScale: sc === 1 ? 2 : 1 }); },
-                  onWheel: (e) => { if (!e.ctrlKey) return; e.preventDefault(); const L = [1, 1.5, 2, 3, 4]; const i = L.indexOf(sc); this.setState({ zoomScale: L[Math.max(0, Math.min(L.length - 1, i + (e.deltaY < 0 ? 1 : -1)))] }); },
-                  style: { width: 'min(900px, 100%)', height: '72vh', overflow: sc === 1 ? 'hidden' : 'auto', display: sc === 1 ? 'flex' : 'block', alignItems: 'center', justifyContent: 'center', padding: '12px', boxSizing: 'border-box', borderRadius: 'var(--radius-md)', background: 'var(--color-neutral-900)', boxShadow: 'var(--shadow-lg)', cursor: sc === 1 ? 'zoom-in' : 'zoom-out' }
+                  onDoubleClick: (e) => { e.stopPropagation(); this.setState({ zoomScale: sc > 1.01 ? 1 : 2.5 }); },
+                  onMouseDown: (e) => {
+                    if ((this.state.zoomScale || 1) <= 1.01 || e.button !== 0) return;
+                    const box = e.currentTarget; const d = { x: e.clientX, y: e.clientY, l: box.scrollLeft, t: box.scrollTop };
+                    const mv = (ev) => { box.scrollLeft = d.l - (ev.clientX - d.x); box.scrollTop = d.t - (ev.clientY - d.y); box.style.cursor = 'grabbing'; };
+                    const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); box.style.cursor = 'grab'; };
+                    window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up); e.preventDefault();
+                  },
+                  style: { width: s.zoomFull ? 'calc(100vw - 64px)' : 'min(1000px, 100%)', height: s.zoomFull ? 'calc(100vh - 150px)' : '76vh', overflow: sc > 1.01 ? 'auto' : 'hidden', display: 'flex', padding: '12px', boxSizing: 'border-box', borderRadius: 'var(--radius-md)', background: 'var(--color-neutral-900)', boxShadow: 'var(--shadow-lg)', cursor: sc > 1.01 ? 'grab' : 'zoom-in' }
                 }, React.createElement('img', {
-                  src: s.zoom.url, alt: s.zoom.title,
+                  key: s.zoom.url.length + ':' + s.zoom.url.slice(-20),
+                  src: s.zoom.url, alt: s.zoom.title, draggable: false,
                   onLoad: (e) => {
                     const im = e.currentTarget, box = im.parentElement;
                     if (!box || !im.naturalWidth) return;
                     const bw = box.clientWidth - 24, bh = box.clientHeight - 24;
-                    this._zoomFitW = Math.min(bw, bh * im.naturalWidth / im.naturalHeight);
+                    const w = Math.max(40, Math.floor(Math.min(bw, bh * im.naturalWidth / im.naturalHeight)));
+                    if (this._zoomFitW !== w) { this._zoomFitW = w; this.setState({ zoomFitRev: (this.state.zoomFitRev || 0) + 1 }); }
                   },
-                  style: Object.assign({ borderRadius: 3, background: '#f4f4f6', boxShadow: '0 4px 16px rgba(0,0,0,0.5)' }, imgStyle)
+                  style: Object.assign({ borderRadius: 3, background: '#f4f4f6', boxShadow: '0 4px 16px rgba(0,0,0,0.5)', userSelect: 'none' }, imgStyle)
                 }));
               })())
         : null,
       zoomIsImg: !!(s.zoom && !s.zoom.pdf && s.zoom.file),
+      zoomFullOn: !!s.zoomFull, zoomFullLabel: s.zoomFull ? '기본 크기' : '화면 가득', zoomBarW: s.zoomFull ? 'calc(100vw - 64px)' : '1000px',
+      zoomFullGo: (e) => { e.stopPropagation(); this._zoomFitW = 0; this.setState({ zoomFull: !s.zoomFull, zoomFitRev: (s.zoomFitRev || 0) + 1 }); },
       zoomPct: Math.round((s.zoomScale || 1) * 100) + '%',
-      zoomFitLabel: (s.zoomScale || 1) === 1 ? '화면 맞춤' : '맞춤으로',
-      zoomIn: (e) => { e.stopPropagation(); const L = [1, 1.5, 2, 3, 4]; const i = L.indexOf(s.zoomScale || 1); this.setState({ zoomScale: L[Math.min(L.length - 1, i + 1)] }); },
-      zoomOut: (e) => { e.stopPropagation(); const L = [1, 1.5, 2, 3, 4]; const i = L.indexOf(s.zoomScale || 1); this.setState({ zoomScale: L[Math.max(0, i - 1)] }); },
+      zoomFitLabel: (s.zoomScale || 1) <= 1.01 ? '화면 맞춤' : '맞춤으로',
+      zoomIn: (e) => { e.stopPropagation(); this.setState({ zoomScale: Math.min(10, Math.round((s.zoomScale || 1) * 1.25 * 100) / 100) }); },
+      zoomOut: (e) => { e.stopPropagation(); this.setState({ zoomScale: Math.max(1, Math.round((s.zoomScale || 1) / 1.25 * 100) / 100) }); },
       zoomFit: (e) => { e.stopPropagation(); this.setState({ zoomScale: 1 }); },
       closeZoom: () => this.setState({ zoom: null, zoomScale: 1 }),
       zoomFile: !!(s.zoom && s.zoom.file),

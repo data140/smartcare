@@ -2038,6 +2038,7 @@
                       <span style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex: none; position: relative;">
                         <button sc-camel-on-click="{{ alCurToggleAll }}" class="btn btn-ghost" title="이 그룹 사진 모두 선택 / 해제" style="min-height: 32px; padding: 0 10px; font-size: 13px; white-space: nowrap;"><i class="{{ alCurSelIcon }}"></i> {{ alCurSelLabel }}</button>
                         <button sc-camel-on-click="{{ alCurAsg }}" class="btn btn-ghost" title="이 일지 사진에서 얼굴을 눌러 누구인지 지정 (내려받기 블러에 반영)" data-album-asg="1" style="min-height: 32px; padding: 0 10px; font-size: 13px; white-space: nowrap;"><i class="ph ph-user-focus"></i> 얼굴 지정</button>
+                        <button sc-camel-on-click="{{ alCurPrev }}" class="btn btn-ghost" title="내려받을 때 얼굴 블러가 어떻게 적용되는지 미리 봅니다" data-album-prev="1" style="min-height: 32px; padding: 0 10px; font-size: 13px; white-space: nowrap;"><i class="ph ph-eye"></i> 블러 미리보기</button>
                         <span style="display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 2px 0 10px; border-radius: 8px; border: 1px solid {{ alSelBd }}; background: {{ alSelBg }}; white-space: nowrap;">
                           <span style="font-size: 13px; color: {{ alSelFg }}; font-variant-numeric: tabular-nums; min-width: 52px;">선택 {{ alSelN }}장</span>
                           <button sc-camel-on-click="{{ alClearSel }}" disabled="{{ alSelNone }}" title="선택 해제" aria-label="선택 해제" style="width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: {{ alSelFg }}; cursor: pointer; display: grid; place-items: center;" style-hover="background: var(--color-neutral-800);"><i class="ph ph-x" style="font-size: 14px;"></i></button>
@@ -4624,11 +4625,11 @@
 
   <sc-if value="{{ faceAsgOpen }}" hint-placeholder-val="{{ false }}">
     <div role="dialog" aria-modal="true" aria-label="얼굴 직접 지정" style="position: fixed; inset: 0; z-index: 335; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(10, 14, 30, 0.72);">
-      <div style="display: flex; flex-direction: column; width: min(980px, 100%); max-height: 96vh; border-radius: 18px; background: var(--color-surface); color: var(--color-text); box-shadow: 0 30px 80px rgba(0,0,0,0.5); overflow: hidden;">
+      <div data-resizable="face-assign" style="position: relative; display: flex; flex-direction: column; width: min(980px, 100%); max-height: 96vh; border-radius: 18px; background: var(--color-surface); color: var(--color-text); box-shadow: 0 30px 80px rgba(0,0,0,0.5); overflow: hidden;">
         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--color-divider);">
           <i class="ph ph-user-focus" style="font-size: 20px; color: var(--color-accent-300);"></i><span style="font-size: 16px; font-weight: 600;">얼굴 직접 지정</span>
           <span style="font-size: 12.5px; color: var(--color-neutral-400); flex: 1 1 260px;">얼굴 상자를 눌러 누구인지 고르면, 그 사람의 초상권 동의에 따라 블러 여부가 정해집니다. 초록=선명 · 빨강=블러</span>
-          <button type="button" sc-camel-on-click="{{ faceAsgClose }}" class="btn btn-primary" data-keep="1" style="min-height: 38px;"><i class="ph ph-check"></i> 완료</button>
+          <button type="button" data-dlg-fit="1" data-keep="1" class="btn btn-ghost" title="창을 화면 가득 키웁니다 (한 번 더 누르면 이전 크기)" style="min-height: 38px; font-size: 13px;"><i class="ph ph-corners-out"></i> 화면 가득</button><button type="button" data-dlg-reset="1" data-keep="1" class="btn btn-ghost" title="창 크기를 처음 크기로 되돌립니다" style="min-height: 38px; font-size: 13px;"><i class="ph ph-arrows-in"></i> 기본 크기</button><button type="button" sc-camel-on-click="{{ faceAsgPrevGo }}" aria-pressed="{{ faceAsgPrevOn }}" class="btn btn-secondary" data-keep="1" title="내려받거나 인쇄할 때와 같은 방식으로 얼굴을 가린 모습을 미리 봅니다 (원본은 그대로)" style="min-height: 38px;"><i class="ph ph-eye"></i> 블러 미리보기</button><button type="button" sc-camel-on-click="{{ faceAsgClose }}" class="btn btn-primary" data-keep="1" style="min-height: 38px;"><i class="ph ph-check"></i> 완료</button>
         </div>
         <sc-if value="{{ faceAsgLoading }}" hint-placeholder-val="{{ false }}"><div style="padding: 40px; text-align: center; color: var(--color-neutral-400);">얼굴을 찾는 중… (처음 한 번은 AI 모델을 불러와 시간이 걸릴 수 있습니다)</div></sc-if>
         <sc-if value="{{ faceAsgReady }}" hint-placeholder-val="{{ false }}">
@@ -4636,9 +4637,10 @@
           <div style="display: flex; gap: 14px; flex-wrap: wrap; padding: 0 18px 18px; overflow: auto;">
             <div style="flex: 1 1 520px; min-width: 0;">
               <sc-if value="{{ faceAsgNoFace }}" hint-placeholder-val="{{ false }}"><div style="padding: 10px 0; font-size: 13.5px; color: var(--color-neutral-400);">이 사진에서 찾은 얼굴이 없습니다.</div></sc-if>
+              <div style="padding: 0 0 8px; font-size: 12.5px; color: var(--color-neutral-400);">{{ faceAsgCount }}<sc-if value="{{ faceAsgPrevBusy }}" hint-placeholder-val="{{ false }}"> · 블러 미리보기를 만드는 중…</sc-if><sc-if value="{{ faceAsgPrevOn }}" hint-placeholder-val="{{ false }}"> · 지금은 <b>블러 미리보기</b>입니다 (내려받는 사진과 같은 모습)</sc-if></div>
               <sc-if value="{{ faceAsgHasPhoto }}" hint-placeholder-val="{{ false }}">
                 <div style="position: relative; display: inline-block; max-width: 100%; line-height: 0;" data-face-stage="1"><img src="{{ faceAsgImg }}" alt="얼굴 지정용 사진" style="max-width: 100%; max-height: 62vh; display: block; border-radius: 8px;">
-                  <sc-for list="{{ faceAsgBoxes }}" as="b" hint-placeholder-count="3"><button type="button" sc-camel-on-click="{{ b.go }}" aria-label="{{ b.tag }}" data-keep="1" style="{{ b.style }}"><span style="position: absolute; left: -3px; top: -22px; padding: 1px 7px; border-radius: 6px; background: {{ b.tagBg }}; color: #fff; font-size: 11.5px; line-height: 1.6; white-space: nowrap;">{{ b.tag }}</span></button></sc-for>
+                  <sc-for list="{{ faceAsgBoxes }}" as="b" hint-placeholder-count="3"><button type="button" sc-camel-on-click="{{ b.go }}" sc-camel-on-mouse-enter="{{ b.hvIn }}" sc-camel-on-mouse-leave="{{ b.hvOut }}" sc-camel-on-focus="{{ b.hvIn }}" sc-camel-on-blur="{{ b.hvOut }}" aria-label="{{ b.tag }}" data-keep="1" style="{{ b.style }}"><span style="position: absolute; left: -3px; top: -22px; padding: 1px 7px; border-radius: 6px; background: {{ b.tagBg }}; color: #fff; font-size: 11.5px; line-height: 1.6; white-space: nowrap;">{{ b.tag }}</span><sc-if value="{{ b.hv }}" hint-placeholder-val="{{ false }}"><span role="tooltip" style="position: absolute; {{ b.hvPos }} z-index: 6; width: 250px; padding: 10px 12px; border-radius: 10px; background: var(--color-surface); color: var(--color-text); box-shadow: 0 8px 24px rgba(0,0,0,0.35), 0 0 0 1px var(--color-neutral-700); text-align: left; line-height: 1.5; font-size: 12.5px; white-space: normal; cursor: default; display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 13.5px; font-weight: 700;">{{ b.hvWho }}</span><sc-if value="{{ b.hvHasLines }}" hint-placeholder-val="{{ false }}"><span style="white-space: pre-line; color: var(--color-neutral-300);">{{ b.hvLines }}</span></sc-if><span style="align-self: flex-start; padding: 1px 8px; border-radius: 999px; background: {{ b.hvResultBg }}; color: #fff; font-weight: 700;">{{ b.hvResult }}</span><span style="color: var(--color-neutral-400);">{{ b.hvReason }}</span></span></sc-if></button></sc-for>
                 </div>
               </sc-if>
             </div>
@@ -5082,11 +5084,11 @@
     </sc-if>
     <sc-if value="{{ jrnPrevOpen }}" hint-placeholder-val="{{ false }}">
       <div role="dialog" aria-modal="true" aria-label="운영일지 미리보기" style="position: fixed; inset: 0; z-index: 310; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(10, 14, 30, 0.66); backdrop-filter: blur(3px);">
-        <div style="display: flex; flex-direction: column; width: min(900px, 100%); height: min(96vh, 1100px); border-radius: 18px; background: var(--color-surface); color: var(--color-text); box-shadow: 0 30px 80px rgba(0,0,0,0.5); overflow: hidden;">
+        <div data-resizable="jrn-preview" style="position: relative; display: flex; flex-direction: column; width: min(900px, 100%); height: min(96vh, 1100px); border-radius: 18px; background: var(--color-surface); color: var(--color-text); box-shadow: 0 30px 80px rgba(0,0,0,0.5); overflow: hidden;">
           <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--color-divider);">
             <i class="ph ph-eye" style="font-size: 20px; color: var(--color-accent-300);"></i><span style="font-size: 16px; font-weight: 600;">운영일지 미리보기</span>
             <span style="margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap;">
-              <button type="button" sc-camel-on-click="{{ jrnGo }}" disabled="{{ jrnBlurBlocked }}" class="btn btn-primary" style="min-height: 38px;"><i class="{{ jrnGoIcon }}"></i> {{ jrnGoLabel }}</button>
+              <button type="button" data-dlg-fit="1" data-keep="1" class="btn btn-ghost" title="창을 화면 가득 키웁니다 (한 번 더 누르면 이전 크기)" style="min-height: 38px; font-size: 13px;"><i class="ph ph-corners-out"></i> 화면 가득</button><button type="button" data-dlg-reset="1" data-keep="1" class="btn btn-ghost" title="창 크기를 처음 크기로 되돌립니다" style="min-height: 38px; font-size: 13px;"><i class="ph ph-arrows-in"></i> 기본 크기</button><button type="button" sc-camel-on-click="{{ jrnGo }}" disabled="{{ jrnBlurBlocked }}" class="btn btn-primary" style="min-height: 38px;"><i class="{{ jrnGoIcon }}"></i> {{ jrnGoLabel }}</button>
               <button type="button" sc-camel-on-click="{{ jrnPrevClose }}" class="btn btn-secondary" data-keep="1" style="min-height: 38px; color: var(--color-text); font-weight: 600;"><i class="ph ph-x"></i> 닫기</button>
             </span>
           </div>
@@ -5284,7 +5286,7 @@
   <!-- 사진 확대보기 -->
   <sc-if value="{{ zoom }}" hint-placeholder-val="{{ false }}">
     <div sc-camel-on-click="{{ closeZoom }}" style="position: fixed; inset: 0; z-index: 80; background: rgba(15, 16, 26, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); padding: var(--space-8); cursor: zoom-out;">
-      <div sc-camel-on-click="{{ stopClose }}" style="display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; width: 100%; max-width: 900px; cursor: default;">
+      <div sc-camel-on-click="{{ stopClose }}" style="display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; width: 100%; max-width: {{ zoomBarW }}; cursor: default;">
         <span style="font-size: 13.5px; color: var(--color-neutral-400); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ zoom.title }}</span>
         <span style="font-size: 12.5px; color: var(--color-neutral-600); font-family: ui-monospace, monospace;">{{ zoom.meta }}</span>
         <sc-if value="{{ zoomIsImg }}" hint-placeholder-val="{{ false }}">
@@ -5292,7 +5294,7 @@
             <button sc-camel-on-click="{{ zoomOut }}" class="btn btn-ghost" aria-label="축소" style="min-height: 32px; width: 32px; padding: 0; justify-content: center; border-radius: 999px;"><i class="ph ph-minus"></i></button>
             <span style="min-width: 44px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--color-neutral-300);">{{ zoomPct }}</span>
             <button sc-camel-on-click="{{ zoomIn }}" class="btn btn-ghost" aria-label="확대" style="min-height: 32px; width: 32px; padding: 0; justify-content: center; border-radius: 999px;"><i class="ph ph-plus"></i></button>
-            <button sc-camel-on-click="{{ zoomFit }}" class="btn btn-ghost" style="min-height: 32px; padding: 0 10px; font-size: 12.5px; white-space: nowrap; border-radius: 999px;"><i class="ph ph-arrows-in"></i> {{ zoomFitLabel }}</button>
+            <button sc-camel-on-click="{{ zoomFit }}" class="btn btn-ghost" style="min-height: 32px; padding: 0 10px; font-size: 12.5px; white-space: nowrap; border-radius: 999px;"><i class="ph ph-arrows-in"></i> {{ zoomFitLabel }}</button><button sc-camel-on-click="{{ zoomFullGo }}" aria-pressed="{{ zoomFullOn }}" class="btn btn-ghost" title="사진 창을 화면 가득 키우거나 기본 크기로" style="min-height: 32px; padding: 0 10px; font-size: 12.5px; white-space: nowrap; border-radius: 999px;"><i class="ph ph-corners-out"></i> {{ zoomFullLabel }}</button>
           </span>
         </sc-if>
         <span style="margin-left: auto; display: flex; gap: var(--space-2);">
@@ -5304,7 +5306,7 @@
         </span>
       </div>
       {{ zoomEl }}
-      <span style="font-size: 13px; color: var(--color-neutral-600);">더블클릭 또는 Ctrl + 휠로 확대 · 확대 중에는 스크롤로 이동 · 바깥쪽 클릭이나 Esc로 닫기</span>
+      <span style="font-size: 13px; color: var(--color-neutral-600);">마우스 휠로 조금씩 확대·축소 · 확대 중에는 끌어서 이동 · 더블클릭으로 맞춤/확대 · 바깥쪽 클릭이나 Esc로 닫기</span>
     </div>
   </sc-if>
 
