@@ -10171,8 +10171,18 @@ class Component extends DCLogic {
       savePaperConsent: () => {
         if ((s.consentFiles[sel.id] || []).length === 0) { this.flash('서면 동의서 스캔본을 먼저 첨부하세요'); return; }
         if (!s.consent.portrait && !s.consent.face) { this.flash('서면으로 받은 동의 항목을 표시하세요'); return; }
-        this.flash('서면 동의 저장 — ' + sel.name + ' 명부에 원본 첨부가 연결되었습니다');
-        this.setState({ pcView: 'patients', pdOpen: true });
+        // 표시한 항목을 환자 동의 상태(명부·통계)에 반영 — 모바일 전자 동의와 같은 방식 (표시 안 한 항목은 미동의)
+        const tgt = PATIENTS.find(x => x.id === sel.id);
+        if (tgt) {
+          tgt.consent = s.consent.portrait ? '동의' : '미동의';
+          tgt.face = s.consent.face ? '동의' : '미동의';
+          tgt.consentVia = '서면';
+          tgt.consentPaper = { at: s.paperDate || this.todayIso(), place: s.paperPlace || '', by: userName };
+          delete tgt.consentRevoked;
+          this.persistPatients(this.state.photoUrls);
+        }
+        this.flash('서면 동의 저장 — ' + sel.name + ' · 초상권 ' + (s.consent.portrait ? '동의' : '미동의') + ' · 생체정보 ' + (s.consent.face ? '동의' : '미동의') + ' (명부·통계 반영)');
+        this.setState({ pcView: 'patients', pdOpen: true, ptTick: (s.ptTick || 0) + 1 });
       },
       ...(() => {
         const cf = this.consentForm(orgName);
