@@ -413,3 +413,5 @@ html[data-theme="light"] { --sc-num-red: #b42318; --sc-num-amber: #8a4b00; }
 .jrn-field { background: color-mix(in oklch, var(--color-bg) 82%, black) !important; border: 1px solid color-mix(in oklch, var(--color-neutral-600) 70%, transparent) !important; box-shadow: inset 3px 0 0 var(--color-accent) !important; }
 .jrn-field:focus { border-color: var(--color-accent) !important; }
 html[data-theme="light"] .jrn-field { background: #f2f5fb !important; border: 1px solid #aab3c5 !important; box-shadow: inset 3px 0 0 #1e3a8a !important; color: #14181f; }
+/* 좁은 화면(휴대폰)에서는 창이 이미 화면 전체라 크기 조절 단추·손잡이를 숨김 */
+@media (max-width: 700px) { [data-dlg-fit], [data-dlg-reset], [data-resizable] > [data-rz] { display: none !important; } }
