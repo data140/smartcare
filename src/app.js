@@ -539,11 +539,12 @@ class Component extends DCLogic {
             if (pos === undefined) { try { pos = JSON.parse(localStorage.getItem('sc.aiFab.v1') || 'null'); } catch (e) { pos = null; } }
             const sz = s.phoneOnly ? 50 : 60;
             const vw = typeof window !== 'undefined' ? window.innerWidth : 400, vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+            const zf = (s.logged && s.device === 'pc') ? (this.uiZoom() || 1) : 1; // 화면 배율(html zoom): 고정 위치 값에도 배율이 곱해지므로 나눠서 적용
             const has = pos && typeof pos.x === 'number' && typeof pos.y === 'number';
             const x = has ? Math.max(4, Math.min(vw - sz - 4, pos.x)) : 0, y = has ? Math.max(4, Math.min(vh - sz - 4, pos.y)) : 0;
             return {
               // 직접 옮긴 위치가 없으면: 휴대폰·태블릿은 맨 위 오른쪽 빈 공간, PC는 오른쪽 아래
-              aiFabLeft: has ? x + 'px' : 'auto', aiFabTop: has ? y + 'px' : (s.phoneOnly ? 'calc(56px + env(safe-area-inset-top))' : 'auto'),
+              aiFabLeft: has ? Math.round(x / zf) + 'px' : 'auto', aiFabTop: has ? Math.round(y / zf) + 'px' : (s.phoneOnly ? 'calc(56px + env(safe-area-inset-top))' : 'auto'),
               aiFabRightPx: has ? 'auto' : (s.phoneOnly ? '14px' : '22px'), aiFabBot: has ? 'auto' : (s.phoneOnly ? 'auto' : '22px'),
               aiFabDown: (e) => {
                 if (e.button != null && e.button !== 0) return;
