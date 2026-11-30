@@ -21,7 +21,7 @@ function png(w, h) {   // 작은 시험 사진 (그라데이션)
   await new Promise((ok, fail) => { srv.stdout.once('data', ok); srv.once('exit', c => fail(new Error('서버 시작 실패 ' + c))); });
   const browser = await chromium.launch();
   try {
-    const p = await (await browser.newContext({ viewport: { width: 1440, height: 1000 } })).newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+    const p = await (await browser.newContext({ viewport: { width: 1440, height: 1000 }, hasTouch: true })).newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.goto(BASE + '/'); await p.waitForSelector('input[autocomplete="username"]', { timeout: 60000 });
     await p.locator('input[autocomplete="username"]').first().fill('100101'); await p.locator('input[autocomplete="current-password"]').first().fill('1234');
     await p.locator('button:has-text("로그인")').last().click(); await p.waitForSelector('text=가상환자1', { timeout: 20000 });
@@ -70,6 +70,18 @@ function png(w, h) {   // 작은 시험 사진 (그라데이션)
     check('휠을 반대로 돌리면 다시 줄어들어 창에 맞춤으로 돌아옴', z3 && Math.abs(z3.w - z0.w) <= 3, String(z3 && z3.w));
     await p.locator('button:has-text("화면 가득")').last().click(); await sleep(500); const z4 = await zi();
     check('확대 보기 [화면 가득]: 사진 창과 사진이 더 커짐', z4 && z4.bw > z0.bw && z4.w > z0.w, JSON.stringify(z4));
+    // 터치: 두 손가락 벌리기로 확대 (핀치)
+    const pinch = await p.evaluate(async () => {
+      const im = [...document.querySelectorAll('img')].filter(i => i.offsetParent && i.closest('[style*="z-index: 80"]'))[0]; if (!im || typeof Touch === 'undefined') return null;
+      const box = im.parentElement; const r = box.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const mk = (x1, x2) => [new Touch({ identifier: 1, target: box, clientX: x1, clientY: cy }), new Touch({ identifier: 2, target: box, clientX: x2, clientY: cy })];
+      const fire = (type, touches) => box.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: touches, targetTouches: touches, changedTouches: touches }));
+      const before = im.getBoundingClientRect().width;
+      fire('touchstart', mk(cx - 40, cx + 40)); fire('touchmove', mk(cx - 80, cx + 80)); fire('touchmove', mk(cx - 120, cx + 120)); fire('touchend', []);
+      await new Promise(r => setTimeout(r, 200));
+      return { before: Math.round(before), after: Math.round(im.getBoundingClientRect().width) };
+    });
+    check('두 손가락을 벌리면 사진이 확대됨 (핀치)', pinch && pinch.after > pinch.before * 2, JSON.stringify(pinch));
     await p.keyboard.press('Escape'); await sleep(300);
     check('화면 오류 없음', errs.length === 0, errs.join(' | '));
   } catch (e) { check('시험 진행', false, e.message.split('\n').slice(0, 3).join(' | ')); }
