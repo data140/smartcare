@@ -7,7 +7,7 @@ const { spawn } = require('child_process');
 const path = require('path');
 const THEME = process.argv[2] === 'dark' ? 'dark' : 'light', PHONE = process.argv.includes('phone');
 const PORT = 8920;
-const PAGES = ['환자 등록 관리', '서면 동의서 관리', '캘린더', '출결 목록 · 검수', '프로그램 운영일지', '출석부', '앨범', '전체 보기', '운영 지표', '병동별 프로그램 참여', '월별 · 병동별 추이', '프로그램 구성 비중', '프로그램 진행 상태', '병동별 건수 · 비율', 'AI 판독 파라미터', '동의서식 관리', '프로그램 관리', '병동 · 호실', '계정 · 권한', '데이터 서버'];
+const PAGES = ['환자 등록 관리', '서면 동의서 관리', '캘린더', '출결 목록 · 검수', '프로그램 운영일지', '출석부', '앨범', '전체 보기', '운영 지표', '병동별 프로그램 참여', '월별 · 병동별 추이', '프로그램 구성 비중', '프로그램 진행 상태', '병동별 건수 · 비율', 'AI 판독 파라미터', '동의서식 관리', '프로그램 관리', '병동 · 호실', '계정 · 권한', '데이터 서버', '담당자 명단 및 권한', '개인정보 표시', '결재라인 · 문서 서식', '기관 관리', '시스템 관리', '데이터 이전'];
 (async () => {
   const srv = spawn('node', [path.join(__dirname, 'dev-server.js'), String(PORT), '--staff'], { stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise(ok => srv.stdout.once('data', ok));
@@ -55,13 +55,23 @@ const PAGES = ['환자 등록 관리', '서면 동의서 관리', '캘린더', '
     return out;
   });
   const all = [];
-  const visit = async (label) => { const r = await audit(); r.forEach(x => all.push(Object.assign({ page: label }, x))); };
+  const visit = async (label) => { if (process.env.DBG) console.log('visit', label, (await p.evaluate(() => ((document.querySelector('h1,h2') || {}).innerText || '') + ' | ' + document.body.innerText.length))); const r = await audit(); r.forEach(x => all.push(Object.assign({ page: label }, x))); };
   await visit('(시작 화면)');
   if (PHONE) { for (const t of ['AI 출결', '검수', '운영일지', '동의서', '내 설정']) { await p.locator('button:has-text("' + t + '")').last().tap().catch(() => {}); await p.waitForTimeout(700); await visit(t); } }
   else for (const name of PAGES) {
     const loc = p.locator('nav >> text=' + name).first();
     const el = (await loc.count()) ? loc : p.locator('text=' + name).first();
     await el.click({ timeout: 4000 }).catch(() => {}); await p.waitForTimeout(900); await visit(name);
+  }
+  // 팝업·떠 있는 창: 단추를 눌러 열린 상태에서도 점검 (PC 전용)
+  if (!PHONE) for (const t of ['일정 등록', '환자 등록', '새 환자', 'AI 비서 열기', '개인정보 보호 보기', '보안 알림', '알림']) {
+    let loc = p.locator('button:has-text("' + t + '") >> visible=true').first();
+    if (!(await loc.count())) loc = p.locator('button[aria-label*="' + t + '"] >> visible=true').first();
+    if (!(await loc.count())) { if (process.env.DBG) console.log('열린 창 건너뜀(단추 없음):', t); continue; }
+    await p.locator('text=캘린더 >> visible=true').first().click({ timeout: 2500, force: true }).catch(() => {});
+    await p.waitForTimeout(500);
+    await loc.click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(900); await visit('[열린 창] ' + t);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   }
   // 요약: 같은 (글자색, 바탕색) 조합끼리 묶기
   const groups = {};
