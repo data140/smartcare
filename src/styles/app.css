@@ -409,3 +409,7 @@ html[data-theme="light"] aside[aria-label="기능 메뉴"] [data-sb-sub] button[
 /* 개수 숫자 강조색: 어두운 화면은 밝게, 라이트 모드는 진하게 (글자 대비 4.5:1 이상) */
 :root { --sc-num-red: #ff6b5e; --sc-num-amber: #ffb23d; }
 html[data-theme="light"] { --sc-num-red: #b42318; --sc-num-amber: #8a4b00; }
+/* 운영일지 입력칸(AI가 자동 작성): 바탕(카드)과 색을 달리하고 왼쪽에 포인트 띠 */
+.jrn-field { background: color-mix(in oklch, var(--color-bg) 82%, black) !important; border: 1px solid color-mix(in oklch, var(--color-neutral-600) 70%, transparent) !important; box-shadow: inset 3px 0 0 var(--color-accent) !important; }
+.jrn-field:focus { border-color: var(--color-accent) !important; }
+html[data-theme="light"] .jrn-field { background: #f2f5fb !important; border: 1px solid #aab3c5 !important; box-shadow: inset 3px 0 0 #1e3a8a !important; color: #14181f; }
