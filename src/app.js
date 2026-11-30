@@ -3532,16 +3532,21 @@ class Component extends DCLogic {
 
   // 확대 보기: 휠을 한 칸씩 돌릴 때마다 조금씩(20%) 확대·축소, 마우스가 가리키는 지점을 기준으로 유지
   zoomWheel(e, box) {
+    const cur = this.state.zoomScale || 1;
+    this.zoomAt(box, cur * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e.clientX, e.clientY);
+  }
+  // 지정한 지점(화면 좌표)을 기준으로 확대 배율을 바꿈 — 휠·두 손가락 확대 공용
+  zoomAt(box, scale, cx, cy) {
     const im = box.querySelector('img'); const fit = this._zoomFitW; if (!im || !fit) return;
     const cur = this.state.zoomScale || 1;
-    const ns = Math.max(1, Math.min(10, Math.round(cur * (e.deltaY < 0 ? 1.2 : 1 / 1.2) * 100) / 100));
+    const ns = Math.max(1, Math.min(10, Math.round(scale * 100) / 100));
     if (ns === cur) return;
     const r = im.getBoundingClientRect();
-    const px = Math.max(0, Math.min(1, (e.clientX - r.left) / (r.width || 1))), py = Math.max(0, Math.min(1, (e.clientY - r.top) / (r.height || 1)));
+    const px = Math.max(0, Math.min(1, (cx - r.left) / (r.width || 1))), py = Math.max(0, Math.min(1, (cy - r.top) / (r.height || 1)));
     im.style.width = Math.round(fit * ns) + 'px';
     box.style.overflow = ns > 1.01 ? 'auto' : 'hidden';
     const r2 = im.getBoundingClientRect();
-    box.scrollLeft += (r2.left + px * r2.width) - e.clientX; box.scrollTop += (r2.top + py * r2.height) - e.clientY;
+    box.scrollLeft += (r2.left + px * r2.width) - cx; box.scrollTop += (r2.top + py * r2.height) - cy;
     this.setState({ zoomScale: ns });
   }
 
@@ -10032,7 +10037,14 @@ class Component extends DCLogic {
                   key: 'imgv',
                   ref: (el) => {
                     if (!el) return;
-                    if (!el.__scWz) { el.__scWz = true; el.addEventListener('wheel', (e) => { e.preventDefault(); this.zoomWheel(e, el); }, { passive: false }); }
+                    if (!el.__scWz) {
+                      el.__scWz = true; el.addEventListener('wheel', (e) => { e.preventDefault(); this.zoomWheel(e, el); }, { passive: false });
+                      // 터치: 두 손가락으로 벌리면 확대, 오므리면 축소 (확대 중에는 한 손가락으로 끌어 이동)
+                      let pin = null; const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+                      el.addEventListener('touchstart', (e) => { if (e.touches.length === 2) pin = { d: dist(e.touches) || 1, s: this.state.zoomScale || 1 }; }, { passive: true });
+                      el.addEventListener('touchmove', (e) => { if (e.touches.length === 2 && pin) { e.preventDefault(); const t = e.touches; this.zoomAt(el, pin.s * dist(t) / pin.d, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); } }, { passive: false });
+                      el.addEventListener('touchend', (e) => { if (e.touches.length < 2) pin = null; }, { passive: true });
+                    }
                     // 창 크기가 바뀌면(화면 가득 등) 맞춤 크기를 다시 계산
                     const im = el.querySelector('img');
                     if (im && im.naturalWidth) {
@@ -10049,7 +10061,7 @@ class Component extends DCLogic {
                     const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); box.style.cursor = 'grab'; };
                     window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up); e.preventDefault();
                   },
-                  style: { width: s.zoomFull ? 'calc(100vw - 64px)' : 'min(1000px, 100%)', height: s.zoomFull ? 'calc(100vh - 150px)' : '76vh', overflow: sc > 1.01 ? 'auto' : 'hidden', display: 'flex', padding: '12px', boxSizing: 'border-box', borderRadius: 'var(--radius-md)', background: 'var(--color-neutral-900)', boxShadow: 'var(--shadow-lg)', cursor: sc > 1.01 ? 'grab' : 'zoom-in' }
+                  style: { width: s.zoomFull ? 'calc(100vw - 64px)' : 'min(1000px, 100%)', height: s.zoomFull ? 'calc(100vh - 150px)' : '76vh', overflow: sc > 1.01 ? 'auto' : 'hidden', display: 'flex', padding: '12px', boxSizing: 'border-box', borderRadius: 'var(--radius-md)', background: 'var(--color-neutral-900)', boxShadow: 'var(--shadow-lg)', touchAction: 'pan-x pan-y', cursor: sc > 1.01 ? 'grab' : 'zoom-in' }
                 }, React.createElement('img', {
                   key: s.zoom.url.length + ':' + s.zoom.url.slice(-20),
                   src: s.zoom.url, alt: s.zoom.title, draggable: false,
