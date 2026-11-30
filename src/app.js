@@ -10653,7 +10653,7 @@ class Component extends DCLogic {
       ...this.planVals(s),
       logSummary: '전체 ' + logData.length + '건 · 미작성 ' + logData.filter(l => l.status === '미작성').length + '건 · 검수 필요 ' + logData.filter(l => l.status === '검수 필요').length + '건 · 검수 완료 ' + logData.filter(l => l.status === '확정').length + '건',
       logRows: logRows,
-      attendance: attView,
+      attendance: attView.map((a, i) => ({ ...a, no: i + 1 })),
       attendanceSummary: (attPatient === '전체' && attMode === 'ward'
         ? '병동 ' + attWardGroupsRaw.length + '개 · 출석 ' + attBase.length + '건'
         : attPatient === '전체' && attMode === 'patient'

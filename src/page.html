@@ -2380,10 +2380,11 @@
               <sc-if value="{{ attByRow }}" hint-placeholder-val="{{ true }}">
               <div style="overflow-x: auto;">
                 <sc-raw-table class="table" style="min-width: 720px;">
-                  <sc-raw-thead><sc-raw-tr><sc-raw-th>이름</sc-raw-th><sc-raw-th>병실</sc-raw-th><sc-raw-th>성별 · 나이</sc-raw-th><sc-raw-th>프로그램</sc-raw-th><sc-raw-th>일자</sc-raw-th><sc-raw-th>식별방식</sc-raw-th><sc-raw-th>유사도</sc-raw-th></sc-raw-tr></sc-raw-thead>
+                  <sc-raw-thead><sc-raw-tr><sc-raw-th style="width: 48px; text-align: center;">No</sc-raw-th><sc-raw-th>이름</sc-raw-th><sc-raw-th>병실</sc-raw-th><sc-raw-th>성별 · 나이</sc-raw-th><sc-raw-th>프로그램</sc-raw-th><sc-raw-th>일자</sc-raw-th><sc-raw-th>식별방식</sc-raw-th><sc-raw-th>유사도</sc-raw-th></sc-raw-tr></sc-raw-thead>
                   <sc-raw-tbody>
                     <sc-for list="{{ attendance }}" as="a" hint-placeholder-count="8">
                       <sc-raw-tr>
+                        <sc-raw-td style="color: var(--color-neutral-500); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap;">{{ a.no }}</sc-raw-td>
                         <sc-raw-td style="white-space: nowrap;">{{ a.name }}</sc-raw-td>
                         <sc-raw-td style="color: var(--color-neutral-400); white-space: nowrap;">{{ a.room }}</sc-raw-td>
                         <sc-raw-td style="color: var(--color-neutral-500); white-space: nowrap;">{{ a.sexAge }}</sc-raw-td>
