@@ -71,11 +71,11 @@ const PAGES = ['환자 등록 관리', '서면 동의서 관리', '캘린더', '
     await el.click({ timeout: 4000 }).catch(() => {}); await p.waitForTimeout(900); await visit(name);
   }
   // 팝업·떠 있는 창: 단추를 눌러 열린 상태에서도 점검 (PC 전용)
-  if (!PHONE) for (const t of ['일정 등록', '환자 등록', '새 환자', '신규', 'AI 비서 열기', '개인정보 보호 보기', '보안', '알림', '수정', '다운로드', '설정']) {
+  if (!PHONE) for (const t of ['일정 등록', '비밀번호 변경', '보안 경보', '검수 대기란', '사진 연결 점검이란', '사진 연결 점검', '점검하기', '환자 등록', 'AI 비서 열기', '개인정보 보호 보기', '로그아웃']) {
     let loc = p.locator('button:has-text("' + t + '") >> visible=true').first();
     if (!(await loc.count())) loc = p.locator('button[aria-label*="' + t + '"] >> visible=true').first();
     if (!(await loc.count())) { if (process.env.DBG) console.log('열린 창 건너뜀(단추 없음):', t); continue; }
-    await p.locator('aside >> text=캘린더').first().click({ timeout: 2500, force: true }).catch(() => {});
+    await p.locator('nav >> text=캘린더').first().click({ timeout: 2500, force: true }).catch(() => {});
     await p.waitForTimeout(500);
     await loc.click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(900); await visit('[열린 창] ' + t);
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
