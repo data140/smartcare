@@ -4571,7 +4571,7 @@
           <!-- 모바일 일지 목록 -->
           <sc-if value="{{ mLogs }}" hint-placeholder-val="{{ false }}">
             <div style="display: flex; flex-direction: column; gap: var(--space-4);">
-              <button sc-camel-on-click="{{ goNewLog }}" class="btn btn-primary btn-block" style="min-height: 56px; font-size: 16px;"><i class="ph ph-plus" style="font-size: 20px;"></i> 일지 작성</button>
+              <button sc-camel-on-click="{{ goNewLog }}" class="btn btn-primary btn-block" style="min-height: 56px; font-size: 16px;"><i class="ph ph-scan-smiley" style="font-size: 20px;"></i> AI 출결 등록</button>
               <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: var(--space-4); align-items: start;">
               <sc-for list="{{ logRows }}" as="l" hint-placeholder-count="4">
                 <div style="position: relative;">

@@ -12248,7 +12248,7 @@ class Component extends DCLogic {
           logDelNone: this.logDelLog().length === 0
         };
       })(),
-      mobileTitle: s.mobileView === 'newLog' ? '일지 작성'
+      mobileTitle: s.mobileView === 'newLog' ? 'AI 출결 등록'
         : (s.mobileView === 'review' ? '판독 결과 · ' + this.curKey(s).split('|')[1] + ' ' + this.curKey(s).split('|')[0].slice(5).replace('-', '/')
         : (s.mobileView === 'consent' ? '동의서 작성' : (s.mobileView === 'me' ? '내 설정' : (s.mobileView === 'journal' ? '프로그램 운영일지' : '프로그램 일지')))),
       goConsentMobile: () => this.setState({ mobileView: 'consent' }),
@@ -12407,7 +12407,7 @@ class Component extends DCLogic {
 
       mobileTabs: [
         { key: 'today', label: '오늘', icon: 'ph ph-house' },
-        { key: 'logs', label: '일지', icon: 'ph ph-note-pencil' },
+        { key: 'logs', label: 'AI 출결', icon: 'ph ph-user-focus' },
         { key: 'review', label: '검수', icon: 'ph ph-scan-smiley' },
         { key: 'journal', label: '운영일지', icon: 'ph ph-file-text' },
         { key: 'consent', label: '동의서', icon: 'ph ph-signature' },
