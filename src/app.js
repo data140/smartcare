@@ -3783,7 +3783,7 @@ class Component extends DCLogic {
         color: edge ? '#14161f' : (tone.color || (inRange ? 'var(--color-accent-200)' : 'var(--color-text)')),
         radius: isFrom && isTo ? '8px' : isFrom ? '8px 0 0 8px' : isTo ? '0 8px 8px 0' : inRange ? '0' : '8px',
         ring: k === today && !edge ? 'inset 0 0 0 1px var(--color-accent-600)' : 'none',
-        opacity: inMonth ? '1' : '0.35',
+        opacity: inMonth ? '1' : ((typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light') ? '0.76' : '0.35'),
         pick: () => {
           const r = this.state.rp;
           if (r.single && r.target === 'input') {
@@ -7177,7 +7177,7 @@ class Component extends DCLogic {
         numBg: isToday ? CAL.todayBg : 'transparent',
         numColor: isToday ? CAL.todayFg : (d.getDay() === 0 || tone.name) ? CAL.sun : d.getDay() === 6 ? CAL.sat : CAL.text,
         numLift: isToday ? 'inset 0 1px 0 rgba(233,233,237,0.35), 0 3px 8px color-mix(in oklch, var(--color-accent) 45%, transparent)' : 'none',
-        opacity: inMonth ? '1' : '0.4',
+        opacity: inMonth ? '1' : (LT ? '0.76' : '0.4'), // 라이트 모드: 다른 달 날짜도 글자 대비 4.5:1 이상
         // 그날 일정을 모두 표시 (숨김 없음 — 칸 높이가 일정 수만큼 늘어남)
         chips: list.slice().sort((a, b) => String(a.start).localeCompare(String(b.start))).map(p => Object.assign({ label: p.program, tip: p.start + '~' + (p.end || '') + ' ' + p.program + (p.place ? ' · ' + p.place : '') }, this.planBadges(p, s), (() => {
           const hh = chipHue(p.program), cancel = p.status === '취소';

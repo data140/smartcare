@@ -46,7 +46,8 @@ const PAGES = ['환자 등록 관리', '서면 동의서 관리', '캘린더', '
       const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
       const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) < 0.3) continue;
       let hid = false; for (let e = el; e; e = e.parentElement) { if (getComputedStyle(e).display === 'none') { hid = true; break; } } if (hid) continue;
-      const fg0 = parse(cs.color); if (!fg0) continue; const bg = bgOf(el); const fg = over(fg0, bg);
+      let eo = 1; for (let e = el; e; e = e.parentElement) eo *= parseFloat(getComputedStyle(e).opacity); if (eo < 0.3) continue; // 부모가 흐리게(opacity) 처리한 글자도 그 농도로 계산
+      const fg00 = parse(cs.color); if (!fg00) continue; const fg0 = { r: fg00.r, g: fg00.g, b: fg00.b, a: fg00.a * eo }; const bg = bgOf(el); const fg = over(fg0, bg);
       const size = parseFloat(cs.fontSize), bold = parseInt(cs.fontWeight, 10) >= 700, large = size >= 24 || (size >= 18.66 && bold);
       const cr = ratio(fg, bg); const need = large ? 3 : 4.5;
       if (cr < need) out.push({ cr: Math.round(cr * 100) / 100, need, text: t.slice(0, 24), fg: cs.color, bg: 'rgb(' + [bg.r, bg.g, bg.b].map(Math.round).join(',') + ')', size: size, st: (el.getAttribute('style') || '').slice(0, 110), pst: ((el.parentElement && el.parentElement.getAttribute('style')) || '').slice(0, 140) });
