@@ -58,17 +58,17 @@ const PAGES = ['환자 등록 관리', '서면 동의서 관리', '캘린더', '
   const visit = async (label) => { if (process.env.DBG) console.log('visit', label, (await p.evaluate(() => ((document.querySelector('h1,h2') || {}).innerText || '') + ' | ' + document.body.innerText.length))); const r = await audit(); r.forEach(x => all.push(Object.assign({ page: label }, x))); };
   await visit('(시작 화면)');
   if (PHONE) { for (const t of ['AI 출결', '검수', '운영일지', '동의서', '내 설정']) { await p.locator('button:has-text("' + t + '")').last().tap().catch(() => {}); await p.waitForTimeout(700); await visit(t); } }
-  else for (const name of PAGES) {
+  else for (const name of (process.env.ONLY === 'popups' ? [] : PAGES)) {
     const loc = p.locator('nav >> text=' + name).first();
     const el = (await loc.count()) ? loc : p.locator('text=' + name).first();
     await el.click({ timeout: 4000 }).catch(() => {}); await p.waitForTimeout(900); await visit(name);
   }
   // 팝업·떠 있는 창: 단추를 눌러 열린 상태에서도 점검 (PC 전용)
-  if (!PHONE) for (const t of ['일정 등록', '환자 등록', '새 환자', 'AI 비서 열기', '개인정보 보호 보기', '보안 알림', '알림']) {
+  if (!PHONE) for (const t of ['일정 등록', '환자 등록', '새 환자', '신규', 'AI 비서 열기', '개인정보 보호 보기', '보안', '알림', '수정', '다운로드', '설정']) {
     let loc = p.locator('button:has-text("' + t + '") >> visible=true').first();
     if (!(await loc.count())) loc = p.locator('button[aria-label*="' + t + '"] >> visible=true').first();
     if (!(await loc.count())) { if (process.env.DBG) console.log('열린 창 건너뜀(단추 없음):', t); continue; }
-    await p.locator('text=캘린더 >> visible=true').first().click({ timeout: 2500, force: true }).catch(() => {});
+    await p.locator('aside >> text=캘린더').first().click({ timeout: 2500, force: true }).catch(() => {});
     await p.waitForTimeout(500);
     await loc.click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(900); await visit('[열린 창] ' + t);
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
