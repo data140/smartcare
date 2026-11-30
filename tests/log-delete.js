@@ -23,7 +23,7 @@ const check = (name, ok, extra) => { results.push((ok ? '  ✓ ' : '  ✗ ') + n
     await p.locator('button:has-text("로그인")').last().tap();
     await p.waitForFunction(() => /오늘/.test(document.body.innerText) && !document.querySelector('input[autocomplete="username"]'), null, { timeout: 20000 }); await sleep(1500);
     await p.evaluate(() => { const x = [...document.querySelectorAll('button')].find(b => b.offsetParent && b.querySelector('.ph-x') && /브리핑/.test((b.parentElement || {}).innerText || '')); if (x) x.click(); }); await sleep(300);
-    const toLogs = async () => { await p.evaluate(() => [...document.querySelectorAll('.sc-dock .sc-tab')].find(b => b.offsetParent && b.innerText.trim() === '일지').click()); await sleep(600); };
+    const toLogs = async () => { await p.evaluate(() => [...document.querySelectorAll('.sc-dock .sc-tab')].find(b => b.offsetParent && b.innerText.trim() === 'AI 출결').click()); await sleep(600); };
     const rowCount = () => p.locator('button:has-text("AI 인식"), button:has-text("확정 "), button:has-text("사진 첨부 전")').count();
     // 삭제 가능한(확정 전 · 내용 있는) 일지 찾기
     const openDeletable = async () => {
@@ -63,12 +63,12 @@ const check = (name, ok, extra) => { results.push((ok ? '  ✓ ' : '  ✗ ') + n
     await q.locator('button:has-text("로그인")').last().tap();
     await q.waitForFunction(() => /오늘/.test(document.body.innerText) && !document.querySelector('input[autocomplete="username"]'), null, { timeout: 20000 }); await sleep(1500);
     await q.evaluate(() => { const x = [...document.querySelectorAll('button')].find(b => b.offsetParent && b.querySelector('.ph-x') && /브리핑/.test((b.parentElement || {}).innerText || '')); if (x) x.click(); });
-    const goLogs = async () => { await q.evaluate(() => [...document.querySelectorAll('.sc-dock .sc-tab')].find(b => b.offsetParent && b.innerText.trim() === '일지').click()); await sleep(600); };
+    const goLogs = async () => { await q.evaluate(() => [...document.querySelectorAll('.sc-dock .sc-tab')].find(b => b.offsetParent && b.innerText.trim() === 'AI 출결').click()); await sleep(600); };
     await goLogs();
-    const hasRow = (t) => q.locator('button:has-text("' + t + '")').filter({ hasText: '미작성' }).count();
+    const hasRow = (t) => q.locator('button:has-text("' + t + '")').filter({ hasText: '출결등록 전' }).count();
     const before2 = await hasRow('미술치료');
     check('시험 준비: 오늘 일정(미술치료)의 빈 일지가 목록에 있음', before2 >= 1, String(before2));
-    await q.locator('button:has-text("미술치료")').filter({ hasText: '미작성' }).first().tap(); await sleep(800);
+    await q.locator('button:has-text("미술치료")').filter({ hasText: '출결등록 전' }).first().tap(); await sleep(800);
     await q.locator('button:has-text("잘못 등록한 일지 삭제")').tap(); await sleep(400);
     await q.locator('button:has-text("착오로 등록했어요")').tap(); await sleep(200);
     await q.locator('.dialog-actions button:has-text("삭제")').tap(); await sleep(1000);

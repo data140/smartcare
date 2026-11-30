@@ -25,7 +25,7 @@ const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/6
     // ① 로그아웃 뒤 뒤로가기 한 번으로 앱을 벗어남
     let ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, userAgent: UA });
     let p = await login(ctx);
-    for (const t of ['일지', '검수', '운영일지', '내 설정', '오늘']) { await tab(p, t); await sleep(250); }
+    for (const t of ['AI 출결', '검수', '운영일지', '내 설정', '오늘']) { await tab(p, t); await sleep(250); }
     await p.locator('button:has-text("로그아웃")').first().evaluate(e => e.scrollIntoView({ block: 'center' })).catch(() => {});
     await p.evaluate(() => [...document.querySelectorAll('.sc-dock .sc-tab')].find(b => b.innerText.trim() === '내 설정').click()); await sleep(500);
     await p.evaluate(() => { const x = [...document.querySelectorAll('button')].find(b => b.offsetParent && b.querySelector('.ph-x') && /브리핑/.test((b.parentElement || {}).innerText || '')); if (x) x.click(); });

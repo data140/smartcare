@@ -291,7 +291,7 @@ class Component extends DCLogic {
       const lines = list.slice(0, 15).map(p => L(sched(p) + (p.staff && p.staff.length ? ' · ' + p.staff.join(', ') : '') + (p.place ? ' · ' + p.place : ''), p.date < today ? 'red' : 'amber'));
       if (!list.length) lines.push(L('일지가 밀린 프로그램은 없습니다.', 'green'));
       if (list.length > 15) lines.push(L('외 ' + (list.length - 15) + '건 — 전체는 일지 목록에서 볼 수 있습니다.'));
-      return { title: '일지 미작성 프로그램 ' + list.length + '건', lines, note: '취소된 일정 제외 · 오늘까지의 일정 기준', actions: list.length ? [{ label: '일지 목록 · 검수', go: goLogs('list') }] : [] };
+      return { title: '일지 미작성 프로그램 ' + list.length + '건', lines, note: '취소된 일정 제외 · 오늘까지의 일정 기준', actions: list.length ? [{ label: '출결 목록 · 검수', go: goLogs('list') }] : [] };
     }
     // b) 담당자별 일정
     if (/담당자?\s*별|직원\s*별|선생님\s*별|사람\s*별/.test(raw) && /일정|프로그램|스케줄|할\s*일/.test(raw) && !howto) {
@@ -352,7 +352,7 @@ class Component extends DCLogic {
       }
       const actions = [{ label: '캘린더 열기', go: this.aiGo({ pcView: 'logs', logTab: 'calendar', calMonth: rg.from.slice(0, 7), planDay: single ? rg.from : null }) }];
       if (!list.length) actions.push({ label: '일정 등록', go: this.aiGo({ pcView: 'logs', logTab: 'calendar', calMonth: rg.from.slice(0, 7), planDay: single ? rg.from : null }) });
-      if (incToday && (past.length || iss.review.length)) actions.push({ label: '일지 목록 · 검수', go: goLogs('list') });
+      if (incToday && (past.length || iss.review.length)) actions.push({ label: '출결 목록 · 검수', go: goLogs('list') });
       const head = rg.label === '오늘' ? (me.name ? me.name + '님, ' : '') + '오늘(' + span + ') 할 일' : rg.label + '(' + span + ') 일정';
       return { title: head, lines, actions, note: list.length ? '일정 ' + list.length + '건 · 취소된 일정 제외' : '' };
     }
@@ -365,7 +365,7 @@ class Component extends DCLogic {
         L('증명사진 없는 재원 환자 ' + iss.noPhoto.length + '명' + (iss.noPhoto.length ? ' — ' + iss.noPhoto.slice(0, 4).map(p => p.name).join(', ') + (iss.noPhoto.length > 4 ? ' 외' : '') : ''), iss.noPhoto.length ? 'amber' : 'green')
       ];
       const actions = [];
-      if (iss.unwritten.length || iss.review.length) actions.push({ label: '일지 목록 · 검수', go: goLogs('list') });
+      if (iss.unwritten.length || iss.review.length) actions.push({ label: '출결 목록 · 검수', go: goLogs('list') });
       if (iss.noConsent.length) actions.push({ label: '서면 동의서 관리', go: this.aiGo({ pcView: 'consent' }) });
       if (iss.noPhoto.length) actions.push({ label: '환자 등록 관리', go: this.aiGo({ pcView: 'patients' }) });
       return { title: '미비사항 점검', lines, actions };
@@ -479,7 +479,7 @@ class Component extends DCLogic {
     if (news.length > newsShown.length) newsShown.push({ t: '… 외 ' + (news.length - newsShown.length) + '건 (“미비사항 점검”으로 전체 보기)', c: '' });
     const hint = { t: '오늘 할 일, 미비사항 점검, 미작성 일지 목록, 담당자별 일정, 동의·증명사진 미완료 환자, 통계, 환자 참여 이력, 사용법을 물어보세요.', c: '' };
     const welcome = news.length
-      ? { role: 'bot', title: ((s.aiNewAtOpen || 0) > 0 ? '새 소식 ' : '확인할 일 ') + news.length + '건이 있어요', lines: newsShown.concat([hint]), actions: [{ label: '일지 목록 · 검수', go: this.aiGo({ pcView: 'logs', logTab: 'list' }) }] }
+      ? { role: 'bot', title: ((s.aiNewAtOpen || 0) > 0 ? '새 소식 ' : '확인할 일 ') + news.length + '건이 있어요', lines: newsShown.concat([hint]), actions: [{ label: '출결 목록 · 검수', go: this.aiGo({ pcView: 'logs', logTab: 'list' }) }] }
       : { role: 'bot', title: '무엇을 도와드릴까요?', lines: [hint] };
     const msgs = (s.aiMsgs && s.aiMsgs.length) ? s.aiMsgs : [welcome];
     const chipQ = ['오늘 할 일', '내일 일정', '이번 주 일정', '미비사항 점검', '일지 미작성 목록', '이번 주 담당자별 일정', '증명사진 없는 환자 몇 명', '이번 달 통계', '일지 작성 방법'];
@@ -2938,7 +2938,7 @@ class Component extends DCLogic {
   static statusChip(st) {
     const m = { '미작성': ['#d92d20', '#fff', 'ph-fill ph-warning-circle'], '검수 대기': ['#f79009', '#1b1300', 'ph-fill ph-hourglass-medium'], '검수 필요': ['#f79009', '#1b1300', 'ph-fill ph-hourglass-medium'], '확정': ['#12b76a', '#04210f', 'ph-fill ph-check-circle'] };
     const c = m[st] || ['#475467', '#fff', 'ph-fill ph-minus-circle'];
-    return { bg: c[0], fg: c[1], icon: c[2], label: st };
+    return { bg: c[0], fg: c[1], icon: c[2], label: ({ '미작성': '출결등록 전', '검수 대기': '출결등록 중', '검수 필요': '출결등록 중', '확정': '출결등록 완료' })[st] || st };
   }
   static xmlEsc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
   jrnApBox(titles, h) {
@@ -6196,7 +6196,7 @@ class Component extends DCLogic {
     const showLog = p.status !== '취소' && !(log === '미작성' && p.date > today) && !hiddenLog;
     return {
       progLabel: prog, progBg: PB[prog].bg, progFg: PB[prog].fg,
-      logLabel: log === '검수' ? '검수 필요' : log === '확정' ? '일지 확정' : '일지 미작성',
+      logLabel: log === '검수' ? '출결등록 중' : log === '확정' ? '출결등록 완료' : '출결등록 전',
       logShort: hiddenLog ? '삭제' : (log === '검수' ? '검수' : log === '확정' ? '확정' : '미작성'),
       logBg: LB[log].bg, logFg: LB[log].fg,
       showLog: showLog, hideLog: !showLog
@@ -6210,7 +6210,7 @@ class Component extends DCLogic {
     const rv = ss.review || [], photos = (ss.photos || []).filter(x => x && x.url).length;
     const confirmed = !!ss.confirmed && rv.length > 0, started = photos || rv.length;
     return {
-      label: started && !confirmed ? '검수 계속' : 'AI 출결 등록',
+      label: started && !confirmed ? '출결 등록 계속' : 'AI 출결 등록',
       icon: started && !confirmed ? 'ph ph-user-check' : 'ph ph-scan-smiley',
       cls: confirmed ? 'btn btn-secondary' : 'btn btn-primary',
       go: () => {
@@ -6287,7 +6287,7 @@ class Component extends DCLogic {
       hvProgram: p.program,
       // 우측 상단 버튼: 미작성 → 일지 작성하기 · 작성 중 → 검수 계속 · 확정 → 일지 수정
       hvActShow: !cancelled,
-      hvActLabel: (!confirmed && (photos || rv.length)) ? '검수 계속' : 'AI 출결 등록',
+      hvActLabel: (!confirmed && (photos || rv.length)) ? '출결 등록 계속' : 'AI 출결 등록',
       hvActIcon: (!confirmed && (photos || rv.length)) ? 'ph ph-user-check' : 'ph ph-scan-smiley',
       hvActCls: confirmed ? 'btn btn-secondary' : 'btn btn-primary',
       hvAct: () => {
@@ -7298,7 +7298,7 @@ class Component extends DCLogic {
             { icon: 'ph ph-calendar-check', label: '전체 일정', n: String(mp.length), hue: 255 },
             { icon: 'ph ph-check-circle', label: '완료', n: String(done), hue: 150 },
             { icon: 'ph ph-clock', label: '예정', n: String(wait), hue: 230 },
-            { icon: 'ph ph-note-pencil', label: '일지 미작성', n: String(miss), hue: 25 }
+            { icon: 'ph ph-note-pencil', label: '출결등록 전', n: String(miss), hue: 25 }
           ].map(t => ({ icon: t.icon, label: t.label, n: t.n, fg: 'oklch(calc(var(--lf1,0) + var(--lf2,1) * 0.78) 0.13 ' + t.hue + ')', bg: 'color-mix(in oklch, oklch(calc(var(--lf1,0) + var(--lf2,1) * 0.74) 0.12 ' + t.hue + ') 13%, transparent)', bd: 'color-mix(in oklch, oklch(calc(var(--lf1,0) + var(--lf2,1) * 0.74) 0.12 ' + t.hue + ') 38%, transparent)' })),
           csBars: top.map((x, i) => ({ label: x.k, n: x.n + '회', w: Math.max(6, Math.round(x.n / mx * 100)) + '%', c: BC[i % BC.length] })),
           csHasBars: top.length > 0, csNoBars: top.length === 0,
@@ -8232,9 +8232,9 @@ class Component extends DCLogic {
     const logFilterVals = {
       logFilterOpts: [
         { k: '전체', label: '전체', n: logData.length, icon: 'ph ph-list' },
-        { k: '미작성', label: '미작성', n: logDraftN, icon: 'ph ph-image-broken' },
-        { k: '검수 필요', label: '검수 필요', n: logPendingN, icon: 'ph ph-warning-circle' },
-        { k: '검수 완료', label: '검수 완료', n: logDoneN, icon: 'ph ph-check-circle' }
+        { k: '미작성', label: '출결등록 전', n: logDraftN, icon: 'ph ph-image-broken' },
+        { k: '검수 필요', label: '출결등록 중', n: logPendingN, icon: 'ph ph-warning-circle' },
+        { k: '검수 완료', label: '출결등록 완료', n: logDoneN, icon: 'ph ph-check-circle' }
       ].map(o => ({ label: o.label, count: o.n, icon: o.icon, on: logF === o.k, off: logF !== o.k, go: () => this.setState({ logFilter: o.k }) })),
       logFilterEmpty: logRows.length === 0,
       logFilterEmptyMsg: logF === '미작성' ? '사진을 기다리는 일지가 없습니다.' : logF === '검수 필요' ? '검수가 필요한 일지가 없습니다. 판독된 일지는 모두 확정되었습니다.' : logF === '검수 완료' ? '아직 확정된 일지가 없습니다.' : '등록된 일지가 없습니다.'
@@ -8913,7 +8913,7 @@ class Component extends DCLogic {
           ] },
           { k: 'program', label: '프로그램', icon: 'ph ph-note-pencil', items: [
             { k: 'calendar', label: '캘린더', icon: 'ph ph-calendar-blank', show: can('logs'), on: v === 'logs' && lt === 'calendar', go: goView('logs', { logTab: 'calendar' }) },
-            { k: 'logList', label: '일지 목록 · 검수', icon: 'ph ph-notebook', show: can('logs'), on: (v === 'logs' && lt === 'list') || v === 'review', go: goView('logs', { logTab: 'list' }), badge: pend ? String(pend) : '' },
+            { k: 'logList', label: '출결 목록 · 검수', icon: 'ph ph-notebook', show: can('logs'), on: (v === 'logs' && lt === 'list') || v === 'review', go: goView('logs', { logTab: 'list' }), badge: pend ? String(pend) : '' },
             { k: 'attendance', label: '출석부', icon: 'ph ph-user-list', show: can('logs'), on: v === 'logs' && lt === 'attendance', go: goView('logs', { logTab: 'attendance' }) },
             { k: 'album', label: '앨범 (아카이브)', icon: 'ph ph-images', show: can('logs'), on: v === 'logs' && lt === 'album', go: goView('logs', { logTab: 'album' }) },
             { k: 'journal', label: '프로그램 운영일지', icon: 'ph ph-file-text', show: can('logs'), on: v === 'logs' && lt === 'journal', go: goView('logs', { logTab: 'journal' }) }
@@ -10578,7 +10578,7 @@ class Component extends DCLogic {
       // 일지 · 검수
       logTabs: [
         { key: 'calendar', label: '캘린더', icon: 'ph ph-calendar-blank' },
-        { key: 'list', label: '일지 목록', icon: 'ph ph-notebook', badge: logPendingN ? '검수 ' + logPendingN : '' },
+        { key: 'list', label: '출결 목록', icon: 'ph ph-notebook', badge: logPendingN ? '검수 ' + logPendingN : '' },
         { key: 'attendance', label: '출석부', icon: 'ph ph-user-list' },
         { key: 'album', label: '앨범 (아카이브)', icon: 'ph ph-images' },
         { key: 'journal', label: '프로그램 운영일지', icon: 'ph ph-file-text' }
@@ -12248,7 +12248,7 @@ class Component extends DCLogic {
           logDelNone: this.logDelLog().length === 0
         };
       })(),
-      mobileTitle: s.mobileView === 'newLog' ? '일지 작성'
+      mobileTitle: s.mobileView === 'newLog' ? 'AI 출결 등록'
         : (s.mobileView === 'review' ? '판독 결과 · ' + this.curKey(s).split('|')[1] + ' ' + this.curKey(s).split('|')[0].slice(5).replace('-', '/')
         : (s.mobileView === 'consent' ? '동의서 작성' : (s.mobileView === 'me' ? '내 설정' : (s.mobileView === 'journal' ? '프로그램 운영일지' : '프로그램 일지')))),
       goConsentMobile: () => this.setState({ mobileView: 'consent' }),
@@ -12407,7 +12407,7 @@ class Component extends DCLogic {
 
       mobileTabs: [
         { key: 'today', label: '오늘', icon: 'ph ph-house' },
-        { key: 'logs', label: '일지', icon: 'ph ph-note-pencil' },
+        { key: 'logs', label: 'AI 출결', icon: 'ph ph-user-focus' },
         { key: 'review', label: '검수', icon: 'ph ph-scan-smiley' },
         { key: 'journal', label: '운영일지', icon: 'ph ph-file-text' },
         { key: 'consent', label: '동의서', icon: 'ph ph-signature' },

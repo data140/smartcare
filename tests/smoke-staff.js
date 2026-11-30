@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path');
 const PORT = 8788, BASE = 'http://localhost:' + PORT;
-const MENUS = ['서면 동의서 관리', '캘린더', '일지 목록 · 검수', '출석부', '앨범', '전체 보기', '운영 지표', '환자 등록 관리'];
+const MENUS = ['서면 동의서 관리', '캘린더', '출결 목록 · 검수', '출석부', '앨범', '전체 보기', '운영 지표', '환자 등록 관리'];
 const results = []; let failed = false;
 const check = (name, ok, extra) => { results.push((ok ? '  ✓ ' : '  ✗ ') + name + (extra ? ' — ' + extra : '')); if (!ok) failed = true; };
 

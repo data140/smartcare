@@ -25,7 +25,7 @@ const BAD = /\[object Object\]|\bundefined\b|\bNaN\b|\{\{|\}\}/;
     for (const [who, id, pw] of [['관리자', '100101', '1234'], ['담당자', '100102', '1234']]) {
       const p = await login(await browser.newContext({ viewport: { width: 1440, height: 1000 } }), id, pw);
       await p.evaluate(() => { const x = [...document.querySelectorAll('button')].find(b => b.offsetParent && b.querySelector('.ph-x') && /브리핑/.test((b.parentElement || {}).innerText || '')); if (x) x.click(); });
-      const uniq = ['환자 등록 관리', '서면 동의서 관리', '캘린더', '일지 목록', '출석부', '앨범 (아카이브)', '프로그램 운영일지', '전체 보기', '운영 지표', '병동별 프로그램', '월별 · 병동별', '프로그램 구성', '프로그램 진행', '병동별 건수'];
+      const uniq = ['환자 등록 관리', '서면 동의서 관리', '캘린더', '출결 목록', '출석부', '앨범 (아카이브)', '프로그램 운영일지', '전체 보기', '운영 지표', '병동별 프로그램', '월별 · 병동별', '프로그램 구성', '프로그램 진행', '병동별 건수'];
       let opened = 0; const bad = [];
       for (const t of uniq) {
         const el = p.locator('aside').getByText(t, { exact: false }).first();
@@ -58,7 +58,7 @@ const BAD = /\[object Object\]|\bundefined\b|\bNaN\b|\{\{|\}\}/;
       await q.goto(BASE + '/'); await q.waitForSelector('input[autocomplete="username"]', { timeout: 60000 });
       await q.locator('input[autocomplete="username"]').first().fill('100101'); await q.locator('input[autocomplete="current-password"]').first().fill('1234');
       await q.locator('button:has-text("로그인")').last().tap(); await q.waitForFunction(() => /오늘/.test(document.body.innerText) && !document.querySelector('input[autocomplete="username"]'), null, { timeout: 25000 }); await sleep(1500);
-      const tabs = ['오늘', '일지', '검수', '운영일지', '동의서', '내 설정']; const bad = [];
+      const tabs = ['오늘', 'AI 출결', '검수', '운영일지', '동의서', '내 설정']; const bad = [];
       for (const t of tabs) {
         await q.evaluate((n) => [...document.querySelectorAll('.sc-dock .sc-tab')].find(b => b.offsetParent && b.innerText.trim() === n).click(), t); await sleep(600);
         const m = BAD.exec(await q.evaluate(() => document.body.innerText)); if (m) bad.push(t);
