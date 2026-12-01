@@ -677,7 +677,7 @@ class Component extends DCLogic {
   // ───── 기관별 별도 저장 ─────
   // 가족사랑요양병원(ORG1)은 기존 저장 위치 그대로. 다른 기관은 'smartcare.o.<기관코드>.' 아래에 따로 저장.
   // 계정 · 기관 목록 · 화면 설정 같은 공용 항목만 모든 기관이 함께 씀.
-  static GLOBAL_KEYS = ['roster.v1', 'orgs.v1', 'cloud.v1', 'viewMode.v1', 'menu.v1', 'menuCollapsed.v1', 'menuMini.v1', 'kpiView.v1', 'sbW.v1', 'flowView.v1', 'ptCols.v1', 'emrCols.v1', 'cformLib.v1', 'approval.v1', 'theme.v1', 'cformMargin.v1', 'resetAt.v1'];
+  static GLOBAL_KEYS = ['roster.v1', 'orgs.v1', 'cloud.v1', 'viewMode.v1', 'menu.v1', 'menuCollapsed.v1', 'menuMini.v1', 'kpiView.v1', 'sbW.v1', 'flowView.v1', 'ptCols.v1', 'attCols.v1', 'emrCols.v1', 'cformLib.v1', 'approval.v1', 'theme.v1', 'cformMargin.v1', 'resetAt.v1'];
   static sysOrg(orgs) {
     let v = null;
     try { v = window.localStorage.getItem('sc.sysOrg.v1'); } catch (e) {}
@@ -1150,6 +1150,7 @@ class Component extends DCLogic {
     try { const eu = JSON.parse(localStorage.getItem('smartcare.emrUndo.v1') || 'null'); if (Array.isArray(eu)) this.setState({ emrUndo: eu.map(x => ({ at: x.at, by: x.by, reason: x.reason, n: (x.patients || []).length })) }); } catch (e) {}
     try { const fv = localStorage.getItem('smartcare.flowView.v1'); if (fv) this.setState({ flowView: fv }); } catch (e) {}
     try { const pc = JSON.parse(localStorage.getItem('smartcare.ptCols.v1') || 'null'); if (Array.isArray(pc)) this.setState({ ptCols: pc }); } catch (e) {}
+    try { const ac = JSON.parse(localStorage.getItem('smartcare.attCols.v1') || 'null'); if (ac && typeof ac === 'object' && !Array.isArray(ac)) this.setState({ attColsMap: ac }); } catch (e) {}
     try {
       const saved = JSON.parse(localStorage.getItem('smartcare.wards.v1') || 'null');
       if (Array.isArray(saved) && saved.length) this.setState({ wards: JSON.parse(JSON.stringify(saved)), wardsSaved: saved });
@@ -5034,7 +5035,7 @@ class Component extends DCLogic {
   // ───── 개인정보 보호: 로그아웃하면 이 기기(브라우저)에 남은 환자·직원 데이터를 지움 ─────
   // 화면 설정(테마·열 너비 등)과 서버 주소만 남김. 서버에는 데이터가 그대로 있으므로 다시 로그인하면 불러옴
   static PREF_KEEP = new Set(['smartcare.cloud.v1', 'smartcare.loginHint.v1', 'smartcare.dev.v1', 'smartcare.viewMode.v1', 'smartcare.menu.v1', 'smartcare.menuCollapsed.v1', 'smartcare.menuMini.v1',
-    'smartcare.sbW.v1', 'smartcare.kpiView.v1', 'smartcare.flowView.v1', 'smartcare.ptCols.v1', 'smartcare.emrCols.v1', 'smartcare.calBg.v1', 'smartcare.cformMargin.v1', 'smartcare.theme.v1',
+    'smartcare.sbW.v1', 'smartcare.kpiView.v1', 'smartcare.flowView.v1', 'smartcare.ptCols.v1', 'smartcare.attCols.v1', 'smartcare.emrCols.v1', 'smartcare.calBg.v1', 'smartcare.cformMargin.v1', 'smartcare.theme.v1',
     'sc.theme', 'sc.uiScale', 'sc.aiFab.v1', 'sc.aiSize', 'sc.alThumbSize', 'sc.alTileSize', 'sc.albumLayout', 'sc.calPct', 'sc.cpPct', 'sc.server.v1']);
   wipeLocalData() {
     try { this.secStop(); } catch (e) {}   // 로그아웃·초기화 중에는 보안 점검이 서버 로그인을 다시 만들지 않도록 멈춤
@@ -6925,6 +6926,64 @@ class Component extends DCLogic {
     return ok.concat(Component.PT_COLS.filter(k => ok.indexOf(k) < 0));
   }
 
+  // ───── 출석부 표: 열 순서(끌어서 변경·저장) · 열 머리 눌러 정렬 · 열별 필터 ─────
+  // id: 'row'(전체 출석 기록) | 'patient'(환자별)   defs: { 열키: { label, get(r), num?(r), text?(r), nowrap?, color? } }
+  attColOrder(s, id, keys) {
+    const m = ((s || this.state).attColsMap || {})[id];
+    if (!Array.isArray(m)) return keys.slice();
+    const ok = m.filter(k => keys.indexOf(k) >= 0);
+    return ok.concat(keys.filter(k => ok.indexOf(k) < 0));
+  }
+  attTable(s, id, defs, rows, rowFn) {
+    const keys = Object.keys(defs);
+    const order = this.attColOrder(s, id, keys);
+    const sort = ((s.attSort || {})[id]) || null;
+    const filt = ((s.attFilt || {})[id]) || {};
+    const val = (d, r) => { const v = d.text ? d.text(r) : d.get(r); return v == null ? '' : String(v); };
+    let list = rows.filter(r => order.every(k => { const f = String(filt[k] || '').trim().toLowerCase(); return !f || val(defs[k], r).toLowerCase().indexOf(f) >= 0; }));
+    if (sort && defs[sort.k]) {
+      const d = defs[sort.k], dir = sort.dir === 'desc' ? -1 : 1;
+      list = list.slice().sort((a, b) => {
+        const c = d.num ? ((d.num(a) || 0) - (d.num(b) || 0)) : String(d.get(a) == null ? '' : d.get(a)).localeCompare(String(d.get(b) == null ? '' : d.get(b)), 'ko', { numeric: true });
+        return c * dir;
+      });
+    }
+    const saveOrder = (cur) => { const m = Object.assign({}, this.state.attColsMap || {}, { [id]: cur }); this.setState({ attColsMap: m }); try { localStorage.setItem('smartcare.attCols.v1', JSON.stringify(m)); } catch (er) {} };
+    const drag = s.attColDrag && s.attColDrag.id === id ? s.attColDrag.k : null;
+    const over = s.attColOver && s.attColOver.id === id ? s.attColOver.k : null;
+    const heads = order.map(k => {
+      const d = defs[k], on = !!sort && sort.k === k;
+      return {
+        k: k, label: d.label, align: d.num ? 'right' : 'left',
+        icon: on ? (sort.dir === 'desc' ? 'ph-fill ph-caret-down' : 'ph-fill ph-caret-up') : 'ph ph-caret-up-down',
+        iconColor: on ? 'var(--color-accent-300)' : 'var(--color-neutral-500)',
+        sortTitle: on ? (sort.dir === 'desc' ? '내림차순 — 한 번 더 누르면 정렬 해제' : '오름차순 — 한 번 더 누르면 내림차순') : '눌러서 이 열로 정렬',
+        go: () => { const cur = ((this.state.attSort || {})[id]) || null; const next = !cur || cur.k !== k ? { k: k, dir: 'asc' } : (cur.dir === 'asc' ? { k: k, dir: 'desc' } : null); const m = Object.assign({}, this.state.attSort || {}); if (next) m[id] = next; else delete m[id]; this.setState({ attSort: m }); },
+        ring: over === k && drag && drag !== k ? 'inset 3px 0 0 var(--color-accent)' : 'none',
+        opacity: drag === k ? '0.45' : '1',
+        dragStart: (e) => { if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', k); } this.setState({ attColDrag: { id: id, k: k } }); },
+        dragOver: (e) => { const dg = this.state.attColDrag; if (!dg || dg.id !== id) return; e.preventDefault(); const o = this.state.attColOver; if (!o || o.k !== k || o.id !== id) this.setState({ attColOver: { id: id, k: k } }); },
+        drop: (e) => { e.preventDefault(); const dg = this.state.attColDrag; this.setState({ attColDrag: null, attColOver: null }); if (!dg || dg.id !== id || dg.k === k) return; const cur = this.attColOrder(this.state, id, keys).filter(x => x !== dg.k); cur.splice(cur.indexOf(k), 0, dg.k); saveOrder(cur); },
+        dragEnd: () => this.setState({ attColDrag: null, attColOver: null }),
+        filterValue: filt[k] || '',
+        onFilter: (e) => { const v = e.target.value; const m = Object.assign({}, this.state.attFilt || {}); const f = Object.assign({}, m[id] || {}); if (v) f[k] = v; else delete f[k]; m[id] = f; this.setState({ attFilt: m }); }
+      };
+    });
+    const cellStyle = (k) => { const d = defs[k]; return (d.num ? 'text-align: right; font-variant-numeric: tabular-nums; ' : '') + (d.nowrap === false ? '' : 'white-space: nowrap; ') + (d.color ? 'color: ' + d.color + ';' : ''); };
+    const out = list.map((r, i) => Object.assign({ no: i + 1, cells: order.map(k => ({ text: val(defs[k], r), style: cellStyle(k) })) }, rowFn ? rowFn(r, i) : {}));
+    return {
+      heads: heads, rows: out, src: list, order: order,
+      headLabels: order.map(k => defs[k].label), matrix: list.map(r => order.map(k => val(defs[k], r))),
+      filterOn: !!(s.attFiltOn || {})[id], filtered: Object.keys(filt).some(k => String(filt[k] || '').trim()), sorted: !!sort,
+      custom: JSON.stringify(order) !== JSON.stringify(keys),
+      toggleFilter: () => { const m = Object.assign({}, this.state.attFiltOn || {}); m[id] = !m[id]; this.setState({ attFiltOn: m }); },
+      resetView: () => { const m = Object.assign({}, this.state.attColsMap || {}); delete m[id]; const so = Object.assign({}, this.state.attSort || {}); delete so[id]; const fl = Object.assign({}, this.state.attFilt || {}); delete fl[id]; this.setState({ attColsMap: m, attSort: so, attFilt: fl }); try { localStorage.setItem('smartcare.attCols.v1', JSON.stringify(m)); } catch (er) {} },
+      count: out.length, total: rows.length,
+      resetShow: JSON.stringify(order) !== JSON.stringify(keys) || !!sort || Object.keys(filt).some(k => String(filt[k] || '').trim()),
+      countTxt: (Object.keys(filt).some(k => String(filt[k] || '').trim()) ? out.length + ' / ' + rows.length + '행' : rows.length + '행')
+    };
+  }
+
   demoKey() { return this.todayIso() + '|미술치료'; }
 
   // ───── 일지별 사진 다루기 (열린 일지 / 닫힌 일지 구분 없이 정확한 일지에만) ─────
@@ -8109,12 +8168,36 @@ class Component extends DCLogic {
       g.rows.push(a);
     });
     attGroupsRaw.sort((a, b) => b.rows.length - a.rows.length || a.name.localeCompare(b.name, 'ko'));
+
     const progCount = (rows) => {
       const m = {};
       rows.forEach(r => { m[r.program] = (m[r.program] || 0) + 1; });
       return Object.keys(m).map(k => ({ name: k, count: m[k] })).sort((a, b) => b.count - a.count);
     };
     const attPtRec = attPatient !== '전체' ? PATIENTS.find(p => p.name === attPatient) : null;
+    // 출석부 표 열 정의 (성별·나이는 각각의 열) — 끌어서 순서 변경 · 열 머리로 정렬 · 열별 필터
+    const sexOf = (sa) => String(sa || '').trim().split(/\s+/)[0] || '';
+    const ageOf = (sa) => { const m = String(sa || '').match(/(\d+)/); return m ? Number(m[1]) : null; };
+    const GRAY = 'var(--color-neutral-400)', DIM = 'var(--color-neutral-500)';
+    const attRowT = this.attTable(s, 'row', {
+      name: { label: '이름', get: a => a.name },
+      room: { label: '병실', get: a => a.room, color: GRAY },
+      sex: { label: '성별', get: a => sexOf(a.sexAge), color: DIM },
+      age: { label: '나이', get: a => (ageOf(a.sexAge) == null ? '' : ageOf(a.sexAge)), num: a => ageOf(a.sexAge) || 0, color: DIM },
+      program: { label: '프로그램', get: a => a.program },
+      date: { label: '일자', get: a => fullDate(a.date), color: DIM },
+      method: { label: '식별방식', get: a => a.method, color: DIM },
+      sim: { label: '유사도', get: a => a.sim, num: a => parseFloat(a.sim) || -1, color: DIM }
+    }, attView);
+    const attPtT = this.attTable(s, 'patient', {
+      name: { label: '이름', get: g => g.name },
+      room: { label: '병실', get: g => g.room, color: GRAY },
+      sex: { label: '성별', get: g => sexOf(g.sexAge), color: DIM },
+      age: { label: '나이', get: g => (ageOf(g.sexAge) == null ? '' : ageOf(g.sexAge)), num: g => ageOf(g.sexAge) || 0, color: DIM },
+      count: { label: '참여 횟수', get: g => g.rows.length, text: g => g.rows.length + '회', num: g => g.rows.length },
+      programs: { label: '참여 프로그램', get: g => progCount(g.rows).map(x => x.name + ' ' + x.count).join(' · '), nowrap: false, color: GRAY },
+      last: { label: '최근 참여', get: g => g.rows.map(r => fullDate(r.date)).sort().slice(-1)[0].slice(5), color: DIM }
+    }, attGroupsRaw, (g) => ({ open: () => this.setState({ attPatient: g.name }) }));
 
     // 병동별 프로그램 참여 통계 (확정 출석 기록 기반)
     if (!this._statHist) {
@@ -10928,7 +11011,7 @@ class Component extends DCLogic {
       ...this.planVals(s),
       logSummary: '전체 ' + logData.length + '건 · 미작성 ' + logData.filter(l => l.status === '미작성').length + '건 · 검수 필요 ' + logData.filter(l => l.status === '검수 필요').length + '건 · 검수 완료 ' + logData.filter(l => l.status === '확정').length + '건',
       logRows: logRows,
-      attendance: attView.map((a, i) => Object.assign({}, a, { no: i + 1 })),
+      attRowT: attRowT, attPtT: attPtT,
       attendanceSummary: (attPatient === '전체' && attMode === 'ward'
         ? '병동 ' + attWardGroupsRaw.length + '개 · 출석 ' + attBase.length + '건'
         : attPatient === '전체' && attMode === 'patient'
@@ -11053,7 +11136,7 @@ class Component extends DCLogic {
         { key: 'ward', label: '병동별 출석부', icon: 'ph ph-buildings' }
       ].map(m => {
         const on = attPatient === '전체' ? attMode === m.key : m.key === 'patient';
-        return { label: m.label, icon: m.icon, active: on, inactive: !on, go: () => this.setState({ attMode: m.key, attPatient: '전체' }) };
+        return { label: m.label, icon: m.icon, active: on, inactive: !on, cls: on ? 'btn btn-secondary sel-chip' : 'btn btn-secondary', go: () => this.setState({ attMode: m.key, attPatient: '전체' }) };
       }),
       attPatient: attPatient,
       onAttPatient: (e) => this.setState({ attPatient: e.target.value }),
@@ -11098,13 +11181,6 @@ class Component extends DCLogic {
       }),
       attByRow: attPatient !== '전체' || attMode === 'row',
       attOnePatient: attPatient !== '전체',
-      attGroups: attGroupsRaw.map((g, gi) => ({
-        no: gi + 1, name: g.name, room: g.room, sexAge: g.sexAge,
-        count: g.rows.length + '회',
-        programs: progCount(g.rows).map(x => x.name + ' ' + x.count).join(' · '),
-        last: g.rows.map(r => fullDate(r.date)).sort().slice(-1)[0].slice(5),
-        open: () => this.setState({ attPatient: g.name })
-      })),
       attPt: (() => {
         const rec = attPtRec;
         const url = rec ? s.photoUrls[rec.id] : null;
@@ -11148,8 +11224,8 @@ class Component extends DCLogic {
         } else if (byPatient) {
           title = '환자별 출석부';
           sub = '환자 ' + attGroupsRaw.length + '명 · 출석 ' + attBase.length + '건';
-          head = ['No', '이름', '병실', '성별·나이', '참여 횟수', '참여 프로그램', '최근 참여'];
-          rows = attGroupsRaw.map((g, i) => [i + 1, g.name, g.room, g.sexAge, g.rows.length + '회', progCount(g.rows).map(x => x.name + ' ' + x.count).join(' · '), g.rows.map(r => fullDate(r.date)).sort().slice(-1)[0]]);
+          head = ['No'].concat(attPtT.headLabels);
+          rows = attPtT.matrix.map((m, i) => [i + 1].concat(m));
         } else if (attPatient !== '전체') {
           const rec = attPtRec, row0 = attendance.find(a => a.name === attPatient);
           title = attPatient + ' 출석부';
@@ -11162,8 +11238,8 @@ class Component extends DCLogic {
         } else {
           title = '프로그램 출석부';
           sub = '총 ' + attView.length + '행';
-          head = ['No', '이름', '병실', '성별·나이', '프로그램', '일자', '식별방식', '유사도'];
-          rows = attView.map((a, i) => [i + 1, a.name, a.room, a.sexAge, a.program, fullDate(a.date), a.method, a.sim]);
+          head = ['No'].concat(attRowT.headLabels);
+          rows = attRowT.matrix.map((m, i) => [i + 1].concat(m));
         }
         const now = new Date();
         const stamp = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0') + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
@@ -11204,9 +11280,9 @@ class Component extends DCLogic {
       },
       exportCsv: () => {
         if (!attView.length) { this.flash('내보낼 출석 기록이 없습니다'); return; }
-        const head = ['번호', '이름', '병실', '성별·나이', '프로그램', '일자', '식별방식', '유사도'];
+        const head = ['번호'].concat(attRowT.headLabels);
         const esc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-        const csv = '\ufeff' + [head].concat(attView.map((a, i) => [i + 1, a.name, a.room, a.sexAge, a.program, /^\d{4}-/.test(a.date) ? a.date : '2026-' + a.date, a.method, a.sim])).map(r => r.map(esc).join(',')).join('\r\n');
+        const csv = '\ufeff' + [head].concat(attRowT.matrix.map((m, i) => [i + 1].concat(m))).map(r => r.map(esc).join(',')).join('\r\n');
         const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
         const link = document.createElement('a');
         try { window.dispatchEvent(new CustomEvent('sc-export', { detail: '출석부 CSV' })); } catch (e) {}
