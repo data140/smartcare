@@ -415,3 +415,10 @@ html[data-theme="light"] { --sc-num-red: #b42318; --sc-num-amber: #8a4b00; }
 html[data-theme="light"] .jrn-field { background: #f2f5fb !important; border: 1px solid #aab3c5 !important; box-shadow: inset 3px 0 0 #1e3a8a !important; color: #14181f; }
 /* 좁은 화면(휴대폰)에서는 창이 이미 화면 전체라 크기 조절 단추·손잡이를 숨김 */
 @media (max-width: 700px) { [data-dlg-fit], [data-dlg-reset], [data-resizable] > [data-rz] { display: none !important; } }
+/* 눈에 띄는 기능 단추(예: 운영일지 미리보기의 [얼굴 직접 지정]): 색 바탕 + 은은하게 번지는 빛 + 아이콘 움직임 */
+.btn.sc-fx-btn, html[data-theme="light"] .btn.sc-fx-btn { position: relative; border: 0 !important; color: #ffffff !important; font-weight: 700; background: linear-gradient(135deg, #6d5ef0 0%, #3b6fe0 60%, #1fa6d8 100%) !important; box-shadow: 0 4px 14px rgba(79, 82, 230, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important; animation: scBtnGlow 2.2s ease-in-out infinite; }
+.btn.sc-fx-btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+.btn.sc-fx-btn i { color: #ffffff !important; animation: scBtnIcon 1.8s ease-in-out infinite; }
+@keyframes scBtnGlow { 0%, 100% { box-shadow: 0 4px 14px rgba(79, 82, 230, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 0 0 rgba(109, 94, 240, 0.6); } 55% { box-shadow: 0 4px 14px rgba(79, 82, 230, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 0 8px rgba(109, 94, 240, 0); } }
+@keyframes scBtnIcon { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+@media (prefers-reduced-motion: reduce) { .btn.sc-fx-btn, .btn.sc-fx-btn i { animation: none; } }
