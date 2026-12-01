@@ -423,3 +423,10 @@ html[data-theme="light"] .table.att-tbl thead th { background: #d5def5 !importan
 html[data-theme="light"] .table.att-tbl thead tr.att-filter th { background: #eef2fb !important; border-bottom: 1px solid #b7c2dd !important; box-shadow: none; }
 html[data-theme="light"] .table.att-tbl thead th i { color: #1e3a8a; }
 html[data-theme="light"] .table.att-tbl tbody tr:nth-child(even) td { background: #f3f6fc; }
+/* 눈에 띄는 기능 단추(예: 운영일지 미리보기의 [얼굴 직접 지정]): 색 바탕 + 은은하게 번지는 빛 + 아이콘 움직임 */
+.btn.sc-fx-btn, html[data-theme="light"] .btn.sc-fx-btn { position: relative; border: 0 !important; color: #ffffff !important; font-weight: 700; background: linear-gradient(135deg, #6d5ef0 0%, #3b6fe0 60%, #1fa6d8 100%) !important; box-shadow: 0 4px 14px rgba(79, 82, 230, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important; animation: scBtnGlow 2.2s ease-in-out infinite; }
+.btn.sc-fx-btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+.btn.sc-fx-btn i { color: #ffffff !important; animation: scBtnIcon 1.8s ease-in-out infinite; }
+@keyframes scBtnGlow { 0%, 100% { box-shadow: 0 4px 14px rgba(79, 82, 230, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 0 0 rgba(109, 94, 240, 0.6); } 55% { box-shadow: 0 4px 14px rgba(79, 82, 230, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 0 8px rgba(109, 94, 240, 0); } }
+@keyframes scBtnIcon { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+@media (prefers-reduced-motion: reduce) { .btn.sc-fx-btn, .btn.sc-fx-btn i { animation: none; } }
