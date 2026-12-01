@@ -2339,10 +2339,11 @@
                       <sc-if value="{{ wg.open }}" hint-placeholder-val="{{ false }}">
                         <div style="overflow-x: auto;">
                           <sc-raw-table class="table" style="min-width: 620px;">
-                            <sc-raw-thead><sc-raw-tr><sc-raw-th>이름</sc-raw-th><sc-raw-th>병실</sc-raw-th><sc-raw-th style="text-align: right;">참여 횟수</sc-raw-th><sc-raw-th>참여 프로그램</sc-raw-th><sc-raw-th>최근 참여</sc-raw-th></sc-raw-tr></sc-raw-thead>
+                            <sc-raw-thead><sc-raw-tr><sc-raw-th style="width: 56px; text-align: center; white-space: nowrap;">번호</sc-raw-th><sc-raw-th>이름</sc-raw-th><sc-raw-th>병실</sc-raw-th><sc-raw-th style="text-align: right;">참여 횟수</sc-raw-th><sc-raw-th>참여 프로그램</sc-raw-th><sc-raw-th>최근 참여</sc-raw-th></sc-raw-tr></sc-raw-thead>
                             <sc-raw-tbody>
                               <sc-for list="{{ wg.rows }}" as="wr" hint-placeholder-count="3">
                                 <sc-raw-tr sc-camel-on-click="{{ wr.open }}" style="cursor: pointer;" style-hover="background: var(--color-neutral-900);">
+                                  <sc-raw-td style="text-align: center; color: var(--color-neutral-500); font-variant-numeric: tabular-nums; white-space: nowrap;">{{ wr.no }}</sc-raw-td>
                                   <sc-raw-td>{{ wr.name }}</sc-raw-td>
                                   <sc-raw-td style="color: var(--color-neutral-400);">{{ wr.room }}</sc-raw-td>
                                   <sc-raw-td style="text-align: right; font-variant-numeric: tabular-nums;">{{ wr.count }}회</sc-raw-td>
@@ -2363,10 +2364,11 @@
               <sc-if value="{{ attByPatient }}" hint-placeholder-val="{{ false }}">
                 <div style="overflow-x: auto;">
                   <sc-raw-table class="table" style="min-width: 720px;">
-                    <sc-raw-thead><sc-raw-tr><sc-raw-th>이름</sc-raw-th><sc-raw-th>병실</sc-raw-th><sc-raw-th>성별 · 나이</sc-raw-th><sc-raw-th style="text-align: right;">참여 횟수</sc-raw-th><sc-raw-th>참여 프로그램</sc-raw-th><sc-raw-th>최근 참여</sc-raw-th><sc-raw-th></sc-raw-th></sc-raw-tr></sc-raw-thead>
+                    <sc-raw-thead><sc-raw-tr><sc-raw-th style="width: 56px; text-align: center; white-space: nowrap;">번호</sc-raw-th><sc-raw-th>이름</sc-raw-th><sc-raw-th>병실</sc-raw-th><sc-raw-th>성별 · 나이</sc-raw-th><sc-raw-th style="text-align: right;">참여 횟수</sc-raw-th><sc-raw-th>참여 프로그램</sc-raw-th><sc-raw-th>최근 참여</sc-raw-th><sc-raw-th></sc-raw-th></sc-raw-tr></sc-raw-thead>
                     <sc-raw-tbody>
                       <sc-for list="{{ attGroups }}" as="g" hint-placeholder-count="6">
                         <sc-raw-tr sc-camel-on-click="{{ g.open }}" style="cursor: pointer;" style-hover="background: var(--color-neutral-900);">
+                          <sc-raw-td style="text-align: center; color: var(--color-neutral-500); font-variant-numeric: tabular-nums; white-space: nowrap;">{{ g.no }}</sc-raw-td>
                           <sc-raw-td style="white-space: nowrap;">{{ g.name }}</sc-raw-td>
                           <sc-raw-td style="color: var(--color-neutral-400); white-space: nowrap;">{{ g.room }}</sc-raw-td>
                           <sc-raw-td style="color: var(--color-neutral-500); white-space: nowrap;">{{ g.sexAge }}</sc-raw-td>
@@ -2384,10 +2386,11 @@
               <sc-if value="{{ attByRow }}" hint-placeholder-val="{{ true }}">
               <div style="overflow-x: auto;">
                 <sc-raw-table class="table" style="min-width: 720px;">
-                  <sc-raw-thead><sc-raw-tr><sc-raw-th>이름</sc-raw-th><sc-raw-th>병실</sc-raw-th><sc-raw-th>성별 · 나이</sc-raw-th><sc-raw-th>프로그램</sc-raw-th><sc-raw-th>일자</sc-raw-th><sc-raw-th>식별방식</sc-raw-th><sc-raw-th>유사도</sc-raw-th></sc-raw-tr></sc-raw-thead>
+                  <sc-raw-thead><sc-raw-tr><sc-raw-th style="width: 56px; text-align: center; white-space: nowrap;">번호</sc-raw-th><sc-raw-th>이름</sc-raw-th><sc-raw-th>병실</sc-raw-th><sc-raw-th>성별 · 나이</sc-raw-th><sc-raw-th>프로그램</sc-raw-th><sc-raw-th>일자</sc-raw-th><sc-raw-th>식별방식</sc-raw-th><sc-raw-th>유사도</sc-raw-th></sc-raw-tr></sc-raw-thead>
                   <sc-raw-tbody>
                     <sc-for list="{{ attendance }}" as="a" hint-placeholder-count="8">
                       <sc-raw-tr>
+                        <sc-raw-td style="text-align: center; color: var(--color-neutral-500); font-variant-numeric: tabular-nums; white-space: nowrap;">{{ a.no }}</sc-raw-td>
                         <sc-raw-td style="white-space: nowrap;">{{ a.name }}</sc-raw-td>
                         <sc-raw-td style="color: var(--color-neutral-400); white-space: nowrap;">{{ a.room }}</sc-raw-td>
                         <sc-raw-td style="color: var(--color-neutral-500); white-space: nowrap;">{{ a.sexAge }}</sc-raw-td>

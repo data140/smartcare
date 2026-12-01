@@ -10928,7 +10928,7 @@ class Component extends DCLogic {
       ...this.planVals(s),
       logSummary: '전체 ' + logData.length + '건 · 미작성 ' + logData.filter(l => l.status === '미작성').length + '건 · 검수 필요 ' + logData.filter(l => l.status === '검수 필요').length + '건 · 검수 완료 ' + logData.filter(l => l.status === '확정').length + '건',
       logRows: logRows,
-      attendance: attView,
+      attendance: attView.map((a, i) => Object.assign({}, a, { no: i + 1 })),
       attendanceSummary: (attPatient === '전체' && attMode === 'ward'
         ? '병동 ' + attWardGroupsRaw.length + '개 · 출석 ' + attBase.length + '건'
         : attPatient === '전체' && attMode === 'patient'
@@ -11088,8 +11088,8 @@ class Component extends DCLogic {
           programs: progCount(g.rows).map(x => ({ name: x.name, count: x.count + '건' })),
           open: open, toggleLabel: open ? '접기' : '명단 보기', chevron: open ? 'ph ph-caret-up' : 'ph ph-caret-down',
           toggle: () => { const m = Object.assign({}, this.state.attWardOpen || {}); m[g.ward] = !open; this.setState({ attWardOpen: m }); },
-          rows: people.map(p => ({
-            name: this.pn(p.name), room: p.room, count: p.rows.length,
+          rows: people.map((p, pi) => ({
+            no: pi + 1, name: this.pn(p.name), room: p.room, count: p.rows.length,
             programs: progCount(p.rows).map(x => x.name + ' ' + x.count).join(' · '),
             last: p.rows.map(r => fullDate(r.date)).sort().slice(-1)[0],
             open: () => this.setState({ attPatient: p.name })
@@ -11098,8 +11098,8 @@ class Component extends DCLogic {
       }),
       attByRow: attPatient !== '전체' || attMode === 'row',
       attOnePatient: attPatient !== '전체',
-      attGroups: attGroupsRaw.map(g => ({
-        name: g.name, room: g.room, sexAge: g.sexAge,
+      attGroups: attGroupsRaw.map((g, gi) => ({
+        no: gi + 1, name: g.name, room: g.room, sexAge: g.sexAge,
         count: g.rows.length + '회',
         programs: progCount(g.rows).map(x => x.name + ' ' + x.count).join(' · '),
         last: g.rows.map(r => fullDate(r.date)).sort().slice(-1)[0].slice(5),
@@ -11204,9 +11204,9 @@ class Component extends DCLogic {
       },
       exportCsv: () => {
         if (!attView.length) { this.flash('내보낼 출석 기록이 없습니다'); return; }
-        const head = ['이름', '병실', '성별·나이', '프로그램', '일자', '식별방식', '유사도'];
+        const head = ['번호', '이름', '병실', '성별·나이', '프로그램', '일자', '식별방식', '유사도'];
         const esc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-        const csv = '\ufeff' + [head].concat(attView.map(a => [a.name, a.room, a.sexAge, a.program, '2026-' + a.date, a.method, a.sim])).map(r => r.map(esc).join(',')).join('\r\n');
+        const csv = '\ufeff' + [head].concat(attView.map((a, i) => [i + 1, a.name, a.room, a.sexAge, a.program, /^\d{4}-/.test(a.date) ? a.date : '2026-' + a.date, a.method, a.sim])).map(r => r.map(esc).join(',')).join('\r\n');
         const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
         const link = document.createElement('a');
         try { window.dispatchEvent(new CustomEvent('sc-export', { detail: '출석부 CSV' })); } catch (e) {}
