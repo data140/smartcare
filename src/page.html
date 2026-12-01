@@ -2287,10 +2287,9 @@
                 <button sc-camel-on-click="{{ exportCsv }}" class="btn btn-secondary" style="min-height: 44px;"><i class="ph ph-download-simple"></i> CSV 내보내기</button>
               </div>
               <div style="display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;">
-                <div class="seg">
-                  <sc-for list="{{ attModes }}" as="md" hint-placeholder-count="2">
-                    <sc-if value="{{ md.active }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ md.go }}" class="seg-opt" style="border: 0; background: transparent; font: inherit; padding: 9px 14px; font-size: 13.5px; color: var(--color-accent-300); box-shadow: inset 0 0 0 1px var(--color-accent); cursor: pointer; white-space: nowrap; display: inline-flex; gap: 6px; align-items: center;"><i class="{{ md.icon }}"></i>{{ md.label }}</button></sc-if>
-                    <sc-if value="{{ md.inactive }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ md.go }}" class="seg-opt" style="border: 0; background: transparent; font: inherit; padding: 9px 14px; font-size: 13.5px; color: var(--color-neutral-500); cursor: pointer; white-space: nowrap; display: inline-flex; gap: 6px; align-items: center;" style-hover="color: var(--color-text);"><i class="{{ md.icon }}"></i>{{ md.label }}</button></sc-if>
+                <div role="group" aria-label="출석부 보기 방식" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <sc-for list="{{ attModes }}" as="md" hint-placeholder-count="3">
+                    <button type="button" sc-camel-on-click="{{ md.go }}" aria-pressed="{{ md.active }}" class="{{ md.cls }}" style="min-height: 42px; padding: 0 16px; font-size: 14px; white-space: nowrap; display: inline-flex; gap: 6px; align-items: center;"><i class="{{ md.icon }}"></i>{{ md.label }}</button>
                   </sc-for>
                 </div>
                 <div class="field" style="flex-direction: row; align-items: center; gap: var(--space-3);"><sc-raw-select class="input" value="{{ attPatient }}" sc-camel-on-change="{{ onAttPatient }}" style="min-height: 40px; width: 200px;">
@@ -2362,42 +2361,75 @@
               </sc-if>
 
               <sc-if value="{{ attByPatient }}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+                  <button type="button" sc-camel-on-click="{{ attPtT.toggleFilter }}" aria-pressed="{{ attPtT.filterOn }}" class="btn btn-secondary" title="열마다 글자를 넣어 걸러 봅니다" style="min-height: 36px; font-size: 13.5px;"><i class="ph ph-funnel"></i> 열 필터</button>
+                  <sc-if value="{{ attPtT.resetShow }}" hint-placeholder-val="{{ false }}"><button type="button" sc-camel-on-click="{{ attPtT.resetView }}" class="btn btn-ghost" style="min-height: 36px; font-size: 13.5px;"><i class="ph ph-arrow-counter-clockwise"></i> 보기 초기화</button></sc-if>
+                  <span style="font-size: 12.5px; color: var(--color-neutral-500);"><i class="ph ph-dots-six-vertical"></i> 열 이름을 끌어 순서를 바꾸고, 눌러서 정렬합니다 · {{ attPtT.countTxt }}</span>
+                </div>
                 <div style="overflow-x: auto;">
-                  <sc-raw-table class="table" style="min-width: 720px;">
-                    <sc-raw-thead><sc-raw-tr><sc-raw-th style="width: 56px; text-align: center; white-space: nowrap;">번호</sc-raw-th><sc-raw-th>이름</sc-raw-th><sc-raw-th>병실</sc-raw-th><sc-raw-th>성별 · 나이</sc-raw-th><sc-raw-th style="text-align: right;">참여 횟수</sc-raw-th><sc-raw-th>참여 프로그램</sc-raw-th><sc-raw-th>최근 참여</sc-raw-th><sc-raw-th></sc-raw-th></sc-raw-tr></sc-raw-thead>
-                    <sc-raw-tbody>
-                      <sc-for list="{{ attGroups }}" as="g" hint-placeholder-count="6">
-                        <sc-raw-tr sc-camel-on-click="{{ g.open }}" style="cursor: pointer;" style-hover="background: var(--color-neutral-900);">
-                          <sc-raw-td style="text-align: center; color: var(--color-neutral-500); font-variant-numeric: tabular-nums; white-space: nowrap;">{{ g.no }}</sc-raw-td>
-                          <sc-raw-td style="white-space: nowrap;">{{ g.name }}</sc-raw-td>
-                          <sc-raw-td style="color: var(--color-neutral-400); white-space: nowrap;">{{ g.room }}</sc-raw-td>
-                          <sc-raw-td style="color: var(--color-neutral-500); white-space: nowrap;">{{ g.sexAge }}</sc-raw-td>
-                          <sc-raw-td style="text-align: right; font-variant-numeric: tabular-nums;">{{ g.count }}</sc-raw-td>
-                          <sc-raw-td style="color: var(--color-neutral-400);">{{ g.programs }}</sc-raw-td>
-                          <sc-raw-td style="color: var(--color-neutral-500); font-variant-numeric: tabular-nums; white-space: nowrap;">{{ g.last }}</sc-raw-td>
-                          <sc-raw-td style="text-align: right;"><span style="font-size: 13.5px; color: var(--color-accent-300); white-space: nowrap;">출석부 보기 <i class="ph ph-caret-right"></i></span></sc-raw-td>
-                        </sc-raw-tr>
-                      </sc-for>
-                    </sc-raw-tbody>
+                  <sc-raw-table class="table att-tbl" style="min-width: 720px;">
+                  <sc-raw-thead>
+                    <sc-raw-tr>
+                      <sc-raw-th style="width: 56px; text-align: center; white-space: nowrap;">번호</sc-raw-th>
+                      <sc-for list="{{ attPtT.heads }}" as="h" hint-placeholder-count="8">
+                        <sc-raw-th draggable="{{ true }}" sc-camel-on-drag-start="{{ h.dragStart }}" sc-camel-on-drag-over="{{ h.dragOver }}" sc-camel-on-drop="{{ h.drop }}" sc-camel-on-drag-end="{{ h.dragEnd }}" title="끌어서 열 순서 변경" style="cursor: grab; box-shadow: {{ h.ring }}; opacity: {{ h.opacity }}; white-space: nowrap; text-align: {{ h.align }};">
+                          <span style="display: inline-flex; align-items: center; gap: 4px;"><i class="ph ph-dots-six-vertical" style="font-size: 13px; color: var(--color-neutral-500);"></i><button type="button" sc-camel-on-click="{{ h.go }}" title="{{ h.sortTitle }}" style="border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; padding: 0; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;">{{ h.label }}<i class="{{ h.icon }}" style="font-size: 12px; color: {{ h.iconColor }};"></i></button></span>
+                        </sc-raw-th>
+                      </sc-for><sc-raw-th></sc-raw-th>
+                    </sc-raw-tr>
+                    <sc-if value="{{ attPtT.filterOn }}" hint-placeholder-val="{{ false }}">
+                      <sc-raw-tr class="att-filter">
+                        <sc-raw-th></sc-raw-th>
+                        <sc-for list="{{ attPtT.heads }}" as="h" hint-placeholder-count="8">
+                          <sc-raw-th><input class="input" aria-label="{{ h.label }} 필터" placeholder="{{ h.label }}" value="{{ h.filterValue }}" sc-camel-on-change="{{ h.onFilter }}" style="min-height: 30px; width: 100%; min-width: 64px; padding: 2px 8px; font-size: 12.5px;"></sc-raw-th>
+                        </sc-for><sc-raw-th></sc-raw-th>
+                      </sc-raw-tr>
+                    </sc-if>
+                  </sc-raw-thead>
+                  <sc-raw-tbody>
+                    <sc-for list="{{ attPtT.rows }}" as="g" hint-placeholder-count="6">
+                      <sc-raw-tr sc-camel-on-click="{{ g.open }}" style="cursor: pointer;" style-hover="background: var(--color-neutral-900);">
+                        <sc-raw-td style="text-align: center; color: var(--color-neutral-500); font-variant-numeric: tabular-nums; white-space: nowrap;">{{ g.no }}</sc-raw-td>
+                        <sc-for list="{{ g.cells }}" as="c" hint-placeholder-count="7"><sc-raw-td style="{{ c.style }}">{{ c.text }}</sc-raw-td></sc-for>
+                        <sc-raw-td style="text-align: right;"><span style="font-size: 13.5px; color: var(--color-accent-300); white-space: nowrap;">출석부 보기 <i class="ph ph-caret-right"></i></span></sc-raw-td>
+                      </sc-raw-tr>
+                    </sc-for>
+                  </sc-raw-tbody>
                   </sc-raw-table>
                 </div>
               </sc-if>
 
               <sc-if value="{{ attByRow }}" hint-placeholder-val="{{ true }}">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+                  <button type="button" sc-camel-on-click="{{ attRowT.toggleFilter }}" aria-pressed="{{ attRowT.filterOn }}" class="btn btn-secondary" title="열마다 글자를 넣어 걸러 봅니다" style="min-height: 36px; font-size: 13.5px;"><i class="ph ph-funnel"></i> 열 필터</button>
+                  <sc-if value="{{ attRowT.resetShow }}" hint-placeholder-val="{{ false }}"><button type="button" sc-camel-on-click="{{ attRowT.resetView }}" class="btn btn-ghost" style="min-height: 36px; font-size: 13.5px;"><i class="ph ph-arrow-counter-clockwise"></i> 보기 초기화</button></sc-if>
+                  <span style="font-size: 12.5px; color: var(--color-neutral-500);"><i class="ph ph-dots-six-vertical"></i> 열 이름을 끌어 순서를 바꾸고, 눌러서 정렬합니다 · {{ attRowT.countTxt }}</span>
+                </div>
               <div style="overflow-x: auto;">
-                <sc-raw-table class="table" style="min-width: 720px;">
-                  <sc-raw-thead><sc-raw-tr><sc-raw-th style="width: 56px; text-align: center; white-space: nowrap;">번호</sc-raw-th><sc-raw-th>이름</sc-raw-th><sc-raw-th>병실</sc-raw-th><sc-raw-th>성별 · 나이</sc-raw-th><sc-raw-th>프로그램</sc-raw-th><sc-raw-th>일자</sc-raw-th><sc-raw-th>식별방식</sc-raw-th><sc-raw-th>유사도</sc-raw-th></sc-raw-tr></sc-raw-thead>
+                <sc-raw-table class="table att-tbl" style="min-width: 720px;">
+                  <sc-raw-thead>
+                    <sc-raw-tr>
+                      <sc-raw-th style="width: 56px; text-align: center; white-space: nowrap;">번호</sc-raw-th>
+                      <sc-for list="{{ attRowT.heads }}" as="h" hint-placeholder-count="8">
+                        <sc-raw-th draggable="{{ true }}" sc-camel-on-drag-start="{{ h.dragStart }}" sc-camel-on-drag-over="{{ h.dragOver }}" sc-camel-on-drop="{{ h.drop }}" sc-camel-on-drag-end="{{ h.dragEnd }}" title="끌어서 열 순서 변경" style="cursor: grab; box-shadow: {{ h.ring }}; opacity: {{ h.opacity }}; white-space: nowrap; text-align: {{ h.align }};">
+                          <span style="display: inline-flex; align-items: center; gap: 4px;"><i class="ph ph-dots-six-vertical" style="font-size: 13px; color: var(--color-neutral-500);"></i><button type="button" sc-camel-on-click="{{ h.go }}" title="{{ h.sortTitle }}" style="border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; padding: 0; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;">{{ h.label }}<i class="{{ h.icon }}" style="font-size: 12px; color: {{ h.iconColor }};"></i></button></span>
+                        </sc-raw-th>
+                      </sc-for>
+                    </sc-raw-tr>
+                    <sc-if value="{{ attRowT.filterOn }}" hint-placeholder-val="{{ false }}">
+                      <sc-raw-tr class="att-filter">
+                        <sc-raw-th></sc-raw-th>
+                        <sc-for list="{{ attRowT.heads }}" as="h" hint-placeholder-count="8">
+                          <sc-raw-th><input class="input" aria-label="{{ h.label }} 필터" placeholder="{{ h.label }}" value="{{ h.filterValue }}" sc-camel-on-change="{{ h.onFilter }}" style="min-height: 30px; width: 100%; min-width: 64px; padding: 2px 8px; font-size: 12.5px;"></sc-raw-th>
+                        </sc-for>
+                      </sc-raw-tr>
+                    </sc-if>
+                  </sc-raw-thead>
                   <sc-raw-tbody>
-                    <sc-for list="{{ attendance }}" as="a" hint-placeholder-count="8">
+                    <sc-for list="{{ attRowT.rows }}" as="a" hint-placeholder-count="8">
                       <sc-raw-tr>
                         <sc-raw-td style="text-align: center; color: var(--color-neutral-500); font-variant-numeric: tabular-nums; white-space: nowrap;">{{ a.no }}</sc-raw-td>
-                        <sc-raw-td style="white-space: nowrap;">{{ a.name }}</sc-raw-td>
-                        <sc-raw-td style="color: var(--color-neutral-400); white-space: nowrap;">{{ a.room }}</sc-raw-td>
-                        <sc-raw-td style="color: var(--color-neutral-500); white-space: nowrap;">{{ a.sexAge }}</sc-raw-td>
-                        <sc-raw-td style="white-space: nowrap;">{{ a.program }}</sc-raw-td>
-                        <sc-raw-td style="color: var(--color-neutral-500); font-variant-numeric: tabular-nums; white-space: nowrap;">{{ a.date }}</sc-raw-td>
-                        <sc-raw-td style="color: var(--color-neutral-500); white-space: nowrap;">{{ a.method }}</sc-raw-td>
-                        <sc-raw-td style="color: var(--color-neutral-500); font-variant-numeric: tabular-nums;">{{ a.sim }}</sc-raw-td>
+                        <sc-for list="{{ a.cells }}" as="c" hint-placeholder-count="8"><sc-raw-td style="{{ c.style }}">{{ c.text }}</sc-raw-td></sc-for>
                       </sc-raw-tr>
                     </sc-for>
                   </sc-raw-tbody>

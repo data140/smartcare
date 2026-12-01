@@ -30,6 +30,35 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     const a = await tbl();
     check('전체 출석 기록: 첫 열이 [번호], 다음이 [이름]', a && a.heads[0] === '번호' && a.heads[1] === '이름', JSON.stringify(a && a.heads.slice(0, 3)));
     check('번호가 1, 2, 3… 순서로 매겨짐', a && a.firsts.length >= 2 && a.firsts.every((v, i) => v.trim() === String(i + 1)), JSON.stringify(a && a.firsts));
+    // 성별·나이가 각각의 열
+    check('성별과 나이가 각각의 열로 나뉨 (성별·나이 한 칸이 아님)', a && a.heads.some(h => /^성별/.test(h)) && a.heads.some(h => /^나이/.test(h)) && !a.heads.some(h => /성별\s*·\s*나이/.test(h)), JSON.stringify(a && a.heads));
+    const col = (name) => p.evaluate((n) => { const t = [...document.querySelectorAll('table')].filter(x => x.offsetParent)[0]; const hs = [...t.querySelectorAll('thead tr:first-child th')].map(x => x.innerText.trim()); const i = hs.findIndex(h => h.indexOf(n) === 0); return [...t.querySelectorAll('tbody tr')].map(r => (r.children[i] || {}).innerText || '').map(x => x.trim()); }, name);
+    const sortBy = (name) => p.evaluate((n) => { const b = [...document.querySelectorAll('table thead th button')].find(x => x.offsetParent && x.innerText.trim() === n); if (b) b.click(); }, name);
+    await sortBy('나이'); await sleep(400); const ages1 = await col('나이');
+    check('[나이] 머리를 누르면 오름차순 정렬', ages1.length >= 2 && ages1.every((v, i) => i === 0 || Number(v) >= Number(ages1[i - 1])), ages1.join(','));
+    await sortBy('나이'); await sleep(400); const ages2 = await col('나이');
+    check('한 번 더 누르면 내림차순', ages2.every((v, i) => i === 0 || Number(v) <= Number(ages2[i - 1])), ages2.join(','));
+    check('정렬해도 번호는 1부터 다시 매겨짐', (await col('번호')).every((v, i) => v === String(i + 1)));
+    await sortBy('나이'); await sleep(400);   // 정렬 해제
+    // 열 필터
+    await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => x.offsetParent && /열 필터/.test(x.innerText)); if (b) b.click(); }); await sleep(400);
+    await p.locator('input[aria-label="이름 필터"]').fill('가상환자2'); await sleep(500);
+    const names = await col('이름');
+    check('[열 필터] 이름에 글자를 넣으면 그 행만 남음', names.length >= 1 && names.every(v => v.indexOf('가상환자2') >= 0), names.join(','));
+    check('걸러진 뒤에도 번호는 1부터', (await col('번호')).every((v, i) => v === String(i + 1)));
+    await p.locator('input[aria-label="이름 필터"]').fill(''); await sleep(300);
+    // 열 순서 변경 (끌어서): [프로그램]을 [이름] 앞으로
+    const headsOf = () => p.evaluate(() => [...document.querySelectorAll('table')].filter(x => x.offsetParent)[0] && [...document.querySelectorAll('table')].filter(x => x.offsetParent)[0].querySelector('thead tr:first-child') && [...[...document.querySelectorAll('table')].filter(x => x.offsetParent)[0].querySelectorAll('thead tr:first-child th')].map(x => x.innerText.trim()));
+    const before = await headsOf();
+    await p.locator('table thead tr:first-child th', { hasText: '프로그램' }).first().dragTo(p.locator('table thead tr:first-child th', { hasText: '이름' }).first()); await sleep(500);
+    const after = await headsOf();
+    check('열 이름을 끌어 놓으면 열 순서가 바뀜 (프로그램이 이름 앞으로)', after.findIndex(h => h.indexOf('프로그램') === 0) < after.findIndex(h => h.indexOf('이름') === 0) && before.findIndex(h => h.indexOf('프로그램') === 0) > before.findIndex(h => h.indexOf('이름') === 0), after.join(' | '));
+    check('번호 열은 항상 맨 앞', after[0] === '번호');
+    const saved = await p.evaluate(() => localStorage.getItem('smartcare.attCols.v1'));
+    check('바꾼 열 순서가 저장됨(다음에 열어도 유지)', !!saved && /program/.test(saved), saved);
+    await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => x.offsetParent && /보기 초기화/.test(x.innerText)); if (b) b.click(); }); await sleep(400);
+    const reset = await headsOf();
+    check('[보기 초기화]로 처음 순서로 돌아옴', reset.findIndex(h => h.indexOf('이름') === 0) < reset.findIndex(h => h.indexOf('프로그램') === 0), reset.join(' | '));
     await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => x.offsetParent && /환자별 출석부/.test(x.innerText)); if (b) b.click(); }); await sleep(800);
     const b2 = await tbl();
     check('환자별 출석부도 [번호] 열이 첫 번째', b2 && b2.heads[0] === '번호' && b2.firsts[0].trim() === '1', JSON.stringify(b2 && { h: b2.heads.slice(0, 3), f: b2.firsts.slice(0, 3) }));
