@@ -677,7 +677,7 @@ class Component extends DCLogic {
   // ───── 기관별 별도 저장 ─────
   // 가족사랑요양병원(ORG1)은 기존 저장 위치 그대로. 다른 기관은 'smartcare.o.<기관코드>.' 아래에 따로 저장.
   // 계정 · 기관 목록 · 화면 설정 같은 공용 항목만 모든 기관이 함께 씀.
-  static GLOBAL_KEYS = ['roster.v1', 'orgs.v1', 'cloud.v1', 'viewMode.v1', 'menu.v1', 'menuCollapsed.v1', 'menuMini.v1', 'kpiView.v1', 'sbW.v1', 'flowView.v1', 'ptCols.v1', 'attCols.v1', 'emrCols.v1', 'cformLib.v1', 'approval.v1', 'theme.v1', 'cformMargin.v1', 'resetAt.v1'];
+  static GLOBAL_KEYS = ['roster.v1', 'orgs.v1', 'cloud.v1', 'viewMode.v1', 'menu.v1', 'menuCollapsed.v1', 'menuMini.v1', 'kpiView.v1', 'sbW.v1', 'flowView.v1', 'ptCols.v1', 'attCols.v1', 'attColW.v1', 'emrCols.v1', 'cformLib.v1', 'approval.v1', 'theme.v1', 'cformMargin.v1', 'resetAt.v1'];
   static sysOrg(orgs) {
     let v = null;
     try { v = window.localStorage.getItem('sc.sysOrg.v1'); } catch (e) {}
@@ -1151,6 +1151,7 @@ class Component extends DCLogic {
     try { const fv = localStorage.getItem('smartcare.flowView.v1'); if (fv) this.setState({ flowView: fv }); } catch (e) {}
     try { const pc = JSON.parse(localStorage.getItem('smartcare.ptCols.v1') || 'null'); if (Array.isArray(pc)) this.setState({ ptCols: pc }); } catch (e) {}
     try { const ac = JSON.parse(localStorage.getItem('smartcare.attCols.v1') || 'null'); if (ac && typeof ac === 'object' && !Array.isArray(ac)) this.setState({ attColsMap: ac }); } catch (e) {}
+    try { const aw = JSON.parse(localStorage.getItem('smartcare.attColW.v1') || 'null'); if (aw && typeof aw === 'object' && !Array.isArray(aw)) this.setState({ attColW: aw }); } catch (e) {}
     try {
       const saved = JSON.parse(localStorage.getItem('smartcare.wards.v1') || 'null');
       if (Array.isArray(saved) && saved.length) this.setState({ wards: JSON.parse(JSON.stringify(saved)), wardsSaved: saved });
@@ -5035,7 +5036,7 @@ class Component extends DCLogic {
   // ───── 개인정보 보호: 로그아웃하면 이 기기(브라우저)에 남은 환자·직원 데이터를 지움 ─────
   // 화면 설정(테마·열 너비 등)과 서버 주소만 남김. 서버에는 데이터가 그대로 있으므로 다시 로그인하면 불러옴
   static PREF_KEEP = new Set(['smartcare.cloud.v1', 'smartcare.loginHint.v1', 'smartcare.dev.v1', 'smartcare.viewMode.v1', 'smartcare.menu.v1', 'smartcare.menuCollapsed.v1', 'smartcare.menuMini.v1',
-    'smartcare.sbW.v1', 'smartcare.kpiView.v1', 'smartcare.flowView.v1', 'smartcare.ptCols.v1', 'smartcare.attCols.v1', 'smartcare.emrCols.v1', 'smartcare.calBg.v1', 'smartcare.cformMargin.v1', 'smartcare.theme.v1',
+    'smartcare.sbW.v1', 'smartcare.kpiView.v1', 'smartcare.flowView.v1', 'smartcare.ptCols.v1', 'smartcare.attCols.v1', 'smartcare.attColW.v1', 'smartcare.emrCols.v1', 'smartcare.calBg.v1', 'smartcare.cformMargin.v1', 'smartcare.theme.v1',
     'sc.theme', 'sc.uiScale', 'sc.aiFab.v1', 'sc.aiSize', 'sc.alThumbSize', 'sc.alTileSize', 'sc.albumLayout', 'sc.calPct', 'sc.cpPct', 'sc.server.v1']);
   wipeLocalData() {
     try { this.secStop(); } catch (e) {}   // 로그아웃·초기화 중에는 보안 점검이 서버 로그인을 다시 만들지 않도록 멈춤
@@ -6951,10 +6952,23 @@ class Component extends DCLogic {
     const saveOrder = (cur) => { const m = Object.assign({}, this.state.attColsMap || {}, { [id]: cur }); this.setState({ attColsMap: m }); try { localStorage.setItem('smartcare.attCols.v1', JSON.stringify(m)); } catch (er) {} };
     const drag = s.attColDrag && s.attColDrag.id === id ? s.attColDrag.k : null;
     const over = s.attColOver && s.attColOver.id === id ? s.attColOver.k : null;
+    const wmap = ((s.attColW || {})[id]) || {};
+    const saveW = (k, w) => { const all = Object.assign({}, this.state.attColW || {}); const cur = Object.assign({}, all[id] || {}); if (w) cur[k] = Math.round(w); else delete cur[k]; if (Object.keys(cur).length) all[id] = cur; else delete all[id]; this.setState({ attColW: all }); try { localStorage.setItem('smartcare.attColW.v1', JSON.stringify(all)); } catch (er) {} };
     const heads = order.map(k => {
       const d = defs[k], on = !!sort && sort.k === k;
       return {
-        k: k, label: d.label, align: d.num ? 'right' : 'left',
+        k: k, label: d.label, align: 'center', w: wmap[k] ? wmap[k] + 'px' : 'auto',
+        // 열 너비: 머리 오른쪽 끝을 끌어 조절 (더블클릭: 자동 너비)
+        resizeStart: (e) => {
+          e.preventDefault(); e.stopPropagation();
+          const th = e.currentTarget.parentElement; const x0 = e.clientX, w0 = th.getBoundingClientRect().width;
+          const shield = document.createElement('div'); shield.style.cssText = 'position:fixed;inset:0;z-index:2147483000;cursor:col-resize;background:transparent;'; document.body.appendChild(shield);
+          let w = w0;
+          const mv = (ev) => { w = Math.max(48, Math.min(600, w0 + ev.clientX - x0)); th.style.width = w + 'px'; };
+          const up = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); shield.remove(); saveW(k, w); };
+          window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
+        },
+        resizeReset: (e) => { e.preventDefault(); e.stopPropagation(); saveW(k, 0); },
         icon: on ? (sort.dir === 'desc' ? 'ph-fill ph-caret-down' : 'ph-fill ph-caret-up') : 'ph ph-caret-up-down',
         iconColor: on ? 'var(--color-accent-300)' : 'var(--color-neutral-500)',
         sortTitle: on ? (sort.dir === 'desc' ? '내림차순 — 한 번 더 누르면 정렬 해제' : '오름차순 — 한 번 더 누르면 내림차순') : '눌러서 이 열로 정렬',
@@ -6977,9 +6991,12 @@ class Component extends DCLogic {
       filterOn: !!(s.attFiltOn || {})[id], filtered: Object.keys(filt).some(k => String(filt[k] || '').trim()), sorted: !!sort,
       custom: JSON.stringify(order) !== JSON.stringify(keys),
       toggleFilter: () => { const m = Object.assign({}, this.state.attFiltOn || {}); m[id] = !m[id]; this.setState({ attFiltOn: m }); },
-      resetView: () => { const m = Object.assign({}, this.state.attColsMap || {}); delete m[id]; const so = Object.assign({}, this.state.attSort || {}); delete so[id]; const fl = Object.assign({}, this.state.attFilt || {}); delete fl[id]; this.setState({ attColsMap: m, attSort: so, attFilt: fl }); try { localStorage.setItem('smartcare.attCols.v1', JSON.stringify(m)); } catch (er) {} },
+      resetView: () => { try { const aw = Object.assign({}, this.state.attColW || {}); delete aw[id]; this.setState({ attColW: aw }); localStorage.setItem('smartcare.attColW.v1', JSON.stringify(aw)); } catch (er) {} const m = Object.assign({}, this.state.attColsMap || {}); delete m[id]; const so = Object.assign({}, this.state.attSort || {}); delete so[id]; const fl = Object.assign({}, this.state.attFilt || {}); delete fl[id]; this.setState({ attColsMap: m, attSort: so, attFilt: fl }); try { localStorage.setItem('smartcare.attCols.v1', JSON.stringify(m)); } catch (er) {} },
+      hasW: Object.keys(wmap).length > 0,
+      tblCls: 'table att-tbl' + (Object.keys(wmap).length ? ' att-fixed' : ''),
+      tblStyle: Object.keys(wmap).length ? 'table-layout: fixed; width: 100%; min-width: ' + (56 + order.reduce((a, k) => a + (wmap[k] || 90), 0) + (id === 'patient' ? 120 : 0)) + 'px;' : 'min-width: 720px;',
       count: out.length, total: rows.length,
-      resetShow: JSON.stringify(order) !== JSON.stringify(keys) || !!sort || Object.keys(filt).some(k => String(filt[k] || '').trim()),
+      resetShow: JSON.stringify(order) !== JSON.stringify(keys) || !!sort || Object.keys(wmap).length > 0 || Object.keys(filt).some(k => String(filt[k] || '').trim()),
       countTxt: (Object.keys(filt).some(k => String(filt[k] || '').trim()) ? out.length + ' / ' + rows.length + '행' : rows.length + '행')
     };
   }
