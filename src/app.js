@@ -9170,7 +9170,7 @@ class Component extends DCLogic {
             { k: 'consent', label: '서면 동의서 관리', icon: 'ph ph-file-text', show: can('consent'), on: v === 'consent', go: () => guardLeave(() => this.setState({ pcView: 'consent', pdOpen: false, cpPicked: false, cpQ: '' })), badge: consentPend ? String(consentPend) : '' }
           ] },
           { k: 'program', label: '프로그램', icon: 'ph ph-note-pencil', items: [
-            { k: 'calendar', label: '캘린더', icon: 'ph ph-calendar-blank', show: can('logs'), on: v === 'logs' && lt === 'calendar', go: goView('logs', { logTab: 'calendar' }) },
+            { k: 'calendar', label: '스케줄 캘린더', icon: 'ph ph-calendar-blank', show: can('logs'), on: v === 'logs' && lt === 'calendar', go: goView('logs', { logTab: 'calendar' }) },
             { k: 'logList', label: '출결 목록 · 검수', icon: 'ph ph-notebook', show: can('logs'), on: (v === 'logs' && lt === 'list') || v === 'review', go: goView('logs', { logTab: 'list' }), badge: pend ? String(pend) : '' },
             { k: 'attendance', label: '출석부', icon: 'ph ph-user-list', show: can('logs'), on: v === 'logs' && lt === 'attendance', go: goView('logs', { logTab: 'attendance' }) },
             { k: 'album', label: '앨범 (아카이브)', icon: 'ph ph-images', show: can('logs'), on: v === 'logs' && lt === 'album', go: goView('logs', { logTab: 'album' }) },
@@ -10873,7 +10873,7 @@ class Component extends DCLogic {
 
       // 일지 · 검수
       logTabs: [
-        { key: 'calendar', label: '캘린더', icon: 'ph ph-calendar-blank' },
+        { key: 'calendar', label: '스케줄 캘린더', icon: 'ph ph-calendar-blank' },
         { key: 'list', label: '출결 목록', icon: 'ph ph-notebook', badge: logPendingN ? '검수 ' + logPendingN : '' },
         { key: 'attendance', label: '출석부', icon: 'ph ph-user-list' },
         { key: 'album', label: '앨범 (아카이브)', icon: 'ph ph-images' },
@@ -11045,6 +11045,7 @@ class Component extends DCLogic {
         window.addEventListener('pointerup', up);
       },
       ...this.planVals(s),
+      logTitle: ({ calendar: '프로그램 스케줄', list: '프로그램 출결 · 검수', attendance: '프로그램 출석부', album: '프로그램 앨범(아카이브)', journal: '프로그램 운영일지' })[s.pcView === 'attendance' ? 'attendance' : (s.logTab || 'list')] || '프로그램 스케줄',
       logSummary: '전체 ' + logData.length + '건 · 미작성 ' + logData.filter(l => l.status === '미작성').length + '건 · 검수 필요 ' + logData.filter(l => l.status === '검수 필요').length + '건 · 검수 완료 ' + logData.filter(l => l.status === '확정').length + '건',
       logRows: logRows,
       attRowT: attRowT, attPtT: attPtT,
