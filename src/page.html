@@ -2366,13 +2366,14 @@
                   <span style="font-size: 12.5px; color: var(--color-neutral-500);"><i class="ph ph-dots-six-vertical"></i> 열 이름을 끌어 순서를 바꾸고, 눌러서 정렬합니다 · {{ attPtT.countTxt }}</span>
                 </div>
                 <div style="overflow-x: auto;">
-                  <sc-raw-table class="table att-tbl" style="min-width: 720px;">
+                  <sc-raw-table class="{{ attPtT.tblCls }}" style="{{ attPtT.tblStyle }}">
                   <sc-raw-thead>
                     <sc-raw-tr>
                       <sc-raw-th style="width: 56px; text-align: center; white-space: nowrap;">번호</sc-raw-th>
                       <sc-for list="{{ attPtT.heads }}" as="h" hint-placeholder-count="8">
-                        <sc-raw-th draggable="{{ true }}" sc-camel-on-drag-start="{{ h.dragStart }}" sc-camel-on-drag-over="{{ h.dragOver }}" sc-camel-on-drop="{{ h.drop }}" sc-camel-on-drag-end="{{ h.dragEnd }}" title="끌어서 열 순서 변경" style="cursor: grab; box-shadow: {{ h.ring }}; opacity: {{ h.opacity }}; white-space: nowrap; text-align: {{ h.align }};">
+                        <sc-raw-th draggable="{{ true }}" sc-camel-on-drag-start="{{ h.dragStart }}" sc-camel-on-drag-over="{{ h.dragOver }}" sc-camel-on-drop="{{ h.drop }}" sc-camel-on-drag-end="{{ h.dragEnd }}" title="끌어서 열 순서 변경" style="cursor: grab; box-shadow: {{ h.ring }}; opacity: {{ h.opacity }}; white-space: nowrap; text-align: {{ h.align }}; width: {{ h.w }};">
                           <span style="display: inline-flex; align-items: center; gap: 4px;"><i class="ph ph-dots-six-vertical" style="font-size: 13px; color: var(--color-neutral-500);"></i><button type="button" sc-camel-on-click="{{ h.go }}" title="{{ h.sortTitle }}" style="border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; padding: 0; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;">{{ h.label }}<i class="{{ h.icon }}" style="font-size: 12px; color: {{ h.iconColor }};"></i></button></span>
+                          <span draggable="false" sc-camel-on-mouse-down="{{ h.resizeStart }}" sc-camel-on-double-click="{{ h.resizeReset }}" title="끌어서 열 너비 조절 · 더블클릭: 자동 너비" style="position: absolute; right: -4px; top: 0; bottom: 0; width: 10px; cursor: col-resize; z-index: 2;"></span>
                         </sc-raw-th>
                       </sc-for><sc-raw-th></sc-raw-th>
                     </sc-raw-tr>
@@ -2396,13 +2397,14 @@
                   <span style="font-size: 12.5px; color: var(--color-neutral-500);"><i class="ph ph-dots-six-vertical"></i> 열 이름을 끌어 순서를 바꾸고, 눌러서 정렬합니다 · {{ attRowT.countTxt }}</span>
                 </div>
               <div style="overflow-x: auto;">
-                <sc-raw-table class="table att-tbl" style="min-width: 720px;">
+                <sc-raw-table class="{{ attRowT.tblCls }}" style="{{ attRowT.tblStyle }}">
                   <sc-raw-thead>
                     <sc-raw-tr>
                       <sc-raw-th style="width: 56px; text-align: center; white-space: nowrap;">번호</sc-raw-th>
                       <sc-for list="{{ attRowT.heads }}" as="h" hint-placeholder-count="8">
-                        <sc-raw-th draggable="{{ true }}" sc-camel-on-drag-start="{{ h.dragStart }}" sc-camel-on-drag-over="{{ h.dragOver }}" sc-camel-on-drop="{{ h.drop }}" sc-camel-on-drag-end="{{ h.dragEnd }}" title="끌어서 열 순서 변경" style="cursor: grab; box-shadow: {{ h.ring }}; opacity: {{ h.opacity }}; white-space: nowrap; text-align: {{ h.align }};">
+                        <sc-raw-th draggable="{{ true }}" sc-camel-on-drag-start="{{ h.dragStart }}" sc-camel-on-drag-over="{{ h.dragOver }}" sc-camel-on-drop="{{ h.drop }}" sc-camel-on-drag-end="{{ h.dragEnd }}" title="끌어서 열 순서 변경" style="cursor: grab; box-shadow: {{ h.ring }}; opacity: {{ h.opacity }}; white-space: nowrap; text-align: {{ h.align }}; width: {{ h.w }};">
                           <span style="display: inline-flex; align-items: center; gap: 4px;"><i class="ph ph-dots-six-vertical" style="font-size: 13px; color: var(--color-neutral-500);"></i><button type="button" sc-camel-on-click="{{ h.go }}" title="{{ h.sortTitle }}" style="border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; padding: 0; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;">{{ h.label }}<i class="{{ h.icon }}" style="font-size: 12px; color: {{ h.iconColor }};"></i></button></span>
+                          <span draggable="false" sc-camel-on-mouse-down="{{ h.resizeStart }}" sc-camel-on-double-click="{{ h.resizeReset }}" title="끌어서 열 너비 조절 · 더블클릭: 자동 너비" style="position: absolute; right: -4px; top: 0; bottom: 0; width: 10px; cursor: col-resize; z-index: 2;"></span>
                         </sc-raw-th>
                       </sc-for>
                     </sc-raw-tr>

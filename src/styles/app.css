@@ -433,3 +433,7 @@ html[data-theme="light"] .table.att-tbl tbody tr:nth-child(even) td { background
 /* 출석부 표: 모든 열 이름·값을 가운데 정렬 */
 .att-tbl th, .att-tbl td, .table.att-tbl th, .table.att-tbl td { text-align: center !important; }
 .att-tbl th > span { justify-content: center; }
+/* 출석부 표: 열 너비를 직접 정한 경우 칸 안 글자는 잘라서(…) 보여 줌, 머리 오른쪽 끝에 너비 조절 손잡이 */
+.att-tbl.att-fixed td { overflow: hidden; text-overflow: ellipsis; }
+.att-tbl thead th { position: sticky; }
+.att-tbl thead th > span[title*="열 너비"]:hover { background: color-mix(in oklch, var(--color-accent) 55%, transparent); }
