@@ -8287,9 +8287,13 @@ class Component extends DCLogic {
       const sub = wsWard === '전체'
         ? (rs.length ? '프로그램 ' + uniq(rs.map(r => r.program)).length + '종' : '참여 없음')
         : (rs.length ? '진행 ' + uniq(rs.map(r => r.date)).length + '회' : '진행 없음');
-      return { label: k, sub: sub, people: people, count: rs.length };
-    }).filter(g => wsWard === '전체' || g.count > 0)
-      .sort((a, b) => b.count - a.count || (wsWard === '전체' ? b.people - a.people : 0));
+      const den = wsWard === '전체' ? PATIENTS.filter(p => (p.stay || '재원') === '재원' && wardNameOf(p.room) === k).length : 0;
+      return { label: k, sub: sub, people: people, count: rs.length, den: den, order: groupKeys.indexOf(k) };
+    }).filter(g => wsWard === '전체' || g.count > 0);
+    // 정렬: 사용자가 고른 기준(기본 = 연인원 많은 순)
+    const wsSortK = s.wsSortK || 'count', wsSortDir = s.wsSortDir || (wsSortK === 'order' ? 'asc' : 'desc');
+    const wsSortVal = { order: g => g.order, count: g => g.count, people: g => g.people, rate: g => (g.den ? g.people / g.den : 0), per: g => (g.people ? g.count / g.people : 0) }[wsSortK] || (g => g.count);
+    groups.sort((a, b) => ((wsSortVal(a) - wsSortVal(b)) * (wsSortDir === 'asc' ? 1 : -1)) || (b.count - a.count) || (b.people - a.people) || (a.order - b.order));
     const maxP = Math.max(1, ...groups.map(g => g.people)), maxC = Math.max(1, ...groups.map(g => g.count));
     const wsPeople = uniq(wsScope.map(r => r.name)).length;
     const ST06_PAL = ['oklch(calc(var(--lf1,0) + var(--lf2,1) * 0.76) 0.14 145)', 'oklch(calc(var(--lf1,0) + var(--lf2,1) * 0.74) 0.12 230)', 'oklch(calc(var(--lf1,0) + var(--lf2,1) * 0.80) 0.13 85)', 'oklch(calc(var(--lf1,0) + var(--lf2,1) * 0.72) 0.14 30)', 'oklch(calc(var(--lf1,0) + var(--lf2,1) * 0.72) 0.13 300)', 'oklch(calc(var(--lf1,0) + var(--lf2,1) * 0.76) 0.11 190)'];
@@ -11130,7 +11134,8 @@ class Component extends DCLogic {
       wsAvg: wsPeople ? (wsScope.length / wsPeople).toFixed(1) : '0',
       wsSessions: uniq(wsScope.map(r => r.date + '|' + r.program)).length,
       ...(() => {
-        const DAY = 86400000, toD = new Date(wsTo + 'T00:00:00').getTime();
+        // 주간 흐름의 기준일 = 기간 끝과 오늘 중 빠른 날 (아직 오지 않은 주를 '최근 주'로 잡아 링이 비던 문제 방지)
+        const DAY = 86400000, toD = Math.min(new Date(wsTo + 'T00:00:00').getTime(), new Date(this.todayIso() + 'T00:00:00').getTime());
         const wk = Array.from({ length: 12 }, (_, i) => {
           const end = toD - (11 - i) * 7 * DAY, start = end - 6 * DAY;
           const rs = wsScope.filter(r => { const t = new Date(fullDate(r.date) + 'T00:00:00').getTime(); return t >= start && t <= end; });
@@ -11139,15 +11144,18 @@ class Component extends DCLogic {
         });
         const wardSel6 = wsWard === '전체' ? (s.wards || []).map(w => w.name) : [wsWard];
         const inWard = PATIENTS.filter(p => (p.stay || '재원') === '재원' && wardSel6.some(w => (p.room || '').indexOf(w + ' ') === 0)).length;
-        const peakPct = (arr) => { const mx = Math.max(0, ...arr); return mx ? arr[arr.length - 1] / mx * 100 : 0; };
+        // 링: 최근 주 ÷ 최고 주. 최근 주에 기록이 없으면 가장 최근에 기록이 있는 주를 기준으로 함
+        const peakInfo = (arr) => { const mx = Math.max(0, ...arr); let i = arr.length - 1; while (i >= 0 && !arr[i]) i--; const cur = i < 0 ? 0 : arr[i]; return { pct: mx ? cur / mx * 100 : 0, cur: cur, mx: mx, latest: i === arr.length - 1 }; };
+        const peakPct = (arr) => peakInfo(arr).pct;
+        const peakTxt = (arr, unit) => { const x = peakInfo(arr); return x.mx ? (x.latest ? '최근 주 ' : '최근 기록 주 ') + x.cur + unit + ' / 최고 주 ' + x.mx + unit : '주간 기록 없음'; };
         const pp = wsPeople, n = wsScope.length, ss = uniq(wsScope.map(r => r.date + '|' + r.program)).length;
         const kv = s.kpiView || 'ring';
         return {
           ws06Cards: this.buildKpiCards([
             { key: 'w6p', label: '실인원', icon: 'ph ph-users-three', color: 'oklch(calc(var(--lf1,0) + var(--lf2,1) * 0.74) 0.12 230)', val: String(pp), unit: '명', sub: inWard ? '재원 ' + inWard + '명 중 ' + Math.round(pp / inWard * 100) + '% · 중복 제외' : '중복 제외 환자 수', pct: inWard ? pp / inWard * 100 : 0, arr: wk.map(w => w.pp), dUnit: '명' },
-            { key: 'w6n', label: '연인원', icon: 'ph ph-list-checks', color: 'oklch(calc(var(--lf1,0) + var(--lf2,1) * 0.76) 0.14 145)', val: String(n), unit: '건', sub: '연인원 · 최근 주 / 최고 주 ' + Math.round(peakPct(wk.map(w => w.n))) + '%', pct: peakPct(wk.map(w => w.n)), arr: wk.map(w => w.n), dUnit: '건' },
+            { key: 'w6n', label: '연인원', icon: 'ph ph-list-checks', color: 'oklch(calc(var(--lf1,0) + var(--lf2,1) * 0.76) 0.14 145)', val: String(n), unit: '건', sub: peakTxt(wk.map(w => w.n), '건'), pct: peakPct(wk.map(w => w.n)), arr: wk.map(w => w.n), dUnit: '건' },
             { key: 'w6a', label: '1인당 평균', icon: 'ph ph-user-circle-plus', color: 'var(--color-accent)', val: pp ? (n / pp).toFixed(1) : '0', unit: '회', sub: '참여 건수 ÷ 실인원 · 기준 4회', pct: pp ? Math.min(100, n / pp / 4 * 100) : 0, target: null, arr: wk.map(w => w.avg), dUnit: '회', dDig: 1 },
-            { key: 'w6s', label: '진행 회차', icon: 'ph ph-calendar-check', color: 'oklch(calc(var(--lf1,0) + var(--lf2,1) * 0.80) 0.12 85)', val: String(ss), unit: '회', sub: '일자 × 프로그램 · 최근 주 / 최고 주 ' + Math.round(peakPct(wk.map(w => w.ss))) + '%', pct: peakPct(wk.map(w => w.ss)), arr: wk.map(w => w.ss), dUnit: '회' }
+            { key: 'w6s', label: '진행 회차', icon: 'ph ph-calendar-check', color: 'oklch(calc(var(--lf1,0) + var(--lf2,1) * 0.80) 0.12 85)', val: String(ss), unit: '회', sub: '일자 × 프로그램 · ' + peakTxt(wk.map(w => w.ss), '회'), pct: peakPct(wk.map(w => w.ss)), arr: wk.map(w => w.ss), dUnit: '회' }
           ]),
           ws06Ring: kv === 'ring' ? 'grid' : 'none',
           ws06Trend: kv === 'trend' ? 'grid' : 'none',
@@ -11558,6 +11566,12 @@ class Component extends DCLogic {
 
 
       // 통계 차트 (유형 선택형)
+      wsSortOpts: [{ k: 'count', label: '연인원' }, { k: 'people', label: '실인원' }].concat(wsWard === '전체' ? [{ k: 'rate', label: '참여율' }] : []).concat([{ k: 'per', label: '1인당' }, { k: 'order', label: wsWard === '전체' ? '병동 순서' : '프로그램 순서' }]).map(o => ({
+        label: o.label, active: wsSortK === o.k, cls: wsSortK === o.k ? 'btn btn-secondary sel-chip' : 'btn btn-secondary',
+        go: () => this.setState({ wsSortK: o.k, wsSortDir: o.k === 'order' ? 'asc' : 'desc' })
+      })),
+      wsSortDirLabel: wsSortDir === 'asc' ? '오름차순' : '내림차순', wsSortDirIcon: wsSortDir === 'asc' ? 'ph ph-sort-ascending' : 'ph ph-sort-descending',
+      wsSortDirGo: () => this.setState({ wsSortDir: wsSortDir === 'asc' ? 'desc' : 'asc', wsSortK: wsSortK }),
       st06Cards: st06CardsOf(progColor).filter((c, i) => !(wsWard === '전체' && groups[i].count === 0)),
       st06ZeroCards: st06CardsOf(progColor).filter((c, i) => wsWard === '전체' && groups[i].count === 0),
       st06ZeroN: groups.filter(g => wsWard === '전체' && g.count === 0).length,
@@ -11566,7 +11580,7 @@ class Component extends DCLogic {
       st06ZeroToggle: () => this.setState({ st06ZeroOpen: !this.state.st06ZeroOpen }),
       st06ZeroLabel: s.st06ZeroOpen ? '접기' : '눌러서 펼치기',
       chart06: {
-        id: 'st06', types: ['bar', 'hbar', 'line', 'donut', 'table'], defaultType: 'bar', independent: true,
+        id: 'st06', types: ['bar', 'hbar', 'line', 'donut', 'table'], defaultType: 'bar', independent: true, showZero: wsWard === '전체',   // 참여 없는 병동도 0으로 표시
         ...statList,
         donutCallouts: true,
         cats: groups.map(g => g.label), catSubs: groups.map(g => g.sub),
