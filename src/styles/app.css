@@ -430,3 +430,6 @@ html[data-theme="light"] .table.att-tbl tbody tr:nth-child(even) td { background
 @keyframes scBtnGlow { 0%, 100% { box-shadow: 0 4px 14px rgba(79, 82, 230, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 0 0 rgba(109, 94, 240, 0.6); } 55% { box-shadow: 0 4px 14px rgba(79, 82, 230, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 0 8px rgba(109, 94, 240, 0); } }
 @keyframes scBtnIcon { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
 @media (prefers-reduced-motion: reduce) { .btn.sc-fx-btn, .btn.sc-fx-btn i { animation: none; } }
+/* 출석부 표: 모든 열 이름·값을 가운데 정렬 */
+.att-tbl th, .att-tbl td, .table.att-tbl th, .table.att-tbl td { text-align: center !important; }
+.att-tbl th > span { justify-content: center; }
