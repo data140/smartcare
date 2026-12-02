@@ -8289,7 +8289,7 @@ class Component extends DCLogic {
         : (rs.length ? '진행 ' + uniq(rs.map(r => r.date)).length + '회' : '진행 없음');
       return { label: k, sub: sub, people: people, count: rs.length };
     }).filter(g => wsWard === '전체' || g.count > 0)
-      .sort((a, b) => wsWard === '전체' ? 0 : b.count - a.count);
+      .sort((a, b) => b.count - a.count || (wsWard === '전체' ? b.people - a.people : 0));
     const maxP = Math.max(1, ...groups.map(g => g.people)), maxC = Math.max(1, ...groups.map(g => g.count));
     const wsPeople = uniq(wsScope.map(r => r.name)).length;
     const ST06_PAL = ['oklch(calc(var(--lf1,0) + var(--lf2,1) * 0.76) 0.14 145)', 'oklch(calc(var(--lf1,0) + var(--lf2,1) * 0.74) 0.12 230)', 'oklch(calc(var(--lf1,0) + var(--lf2,1) * 0.80) 0.13 85)', 'oklch(calc(var(--lf1,0) + var(--lf2,1) * 0.72) 0.14 30)', 'oklch(calc(var(--lf1,0) + var(--lf2,1) * 0.72) 0.13 300)', 'oklch(calc(var(--lf1,0) + var(--lf2,1) * 0.76) 0.11 190)'];
@@ -8297,7 +8297,7 @@ class Component extends DCLogic {
     const st06CardsOf = (progColor) => (() => {
       const byWard = wsWard === '전체';
       const totP = groups.reduce((a, g) => a + g.people, 0);
-      const order = groups.map((g, i) => ({ g, i })).slice().sort((a, b) => b.g.people - a.g.people || b.g.count - a.g.count);
+      const order = groups.map((g, i) => ({ g, i })).slice().sort((a, b) => b.g.count - a.g.count || b.g.people - a.g.people);   // 순위 = 연인원(건) 많은 순
       const rankOf = {}; order.forEach((x, r) => { rankOf[x.i] = r + 1; });
       const ICON = { '미술치료': 'ph ph-palette', '컬러링북': 'ph ph-paint-brush', '음악치료': 'ph ph-music-notes', '원예치료': 'ph ph-plant', '암센터힐링프로그램': 'ph ph-heart' };
       return groups.map((g, i) => {
@@ -11558,7 +11558,13 @@ class Component extends DCLogic {
 
 
       // 통계 차트 (유형 선택형)
-      st06Cards: st06CardsOf(progColor),
+      st06Cards: st06CardsOf(progColor).filter((c, i) => !(wsWard === '전체' && groups[i].count === 0)),
+      st06ZeroCards: st06CardsOf(progColor).filter((c, i) => wsWard === '전체' && groups[i].count === 0),
+      st06ZeroN: groups.filter(g => wsWard === '전체' && g.count === 0).length,
+      st06ZeroNames: groups.filter(g => wsWard === '전체' && g.count === 0).map(g => g.label).join(' · '),
+      st06ZeroOpen: !!s.st06ZeroOpen, st06ZeroClosed: !s.st06ZeroOpen,
+      st06ZeroToggle: () => this.setState({ st06ZeroOpen: !this.state.st06ZeroOpen }),
+      st06ZeroLabel: s.st06ZeroOpen ? '접기' : '눌러서 펼치기',
       chart06: {
         id: 'st06', types: ['bar', 'hbar', 'line', 'donut', 'table'], defaultType: 'bar', independent: true,
         ...statList,
