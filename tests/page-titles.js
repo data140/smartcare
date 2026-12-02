@@ -28,6 +28,17 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     await go('출석부'); check('출석부 화면 제목 = 프로그램 출석부', (await title()) === '프로그램 출석부', await title());
     await go('앨범'); check('앨범 화면 제목 = 프로그램 앨범(아카이브)', (await title()) === '프로그램 앨범(아카이브)', await title());
     await go('프로그램 운영일지'); check('운영일지 화면 제목 = 프로그램 운영일지', (await title()) === '프로그램 운영일지', await title());
+    // 휴대폰: [AI 출결] 탭의 목록 화면 제목도 같은 이름
+    const mctx = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' });
+    const m = await mctx.newPage(); const merrs = []; m.on('pageerror', e => merrs.push(e.message));
+    await m.goto(BASE + '/'); await m.waitForSelector('input[autocomplete="username"]', { timeout: 60000 });
+    await m.locator('input[autocomplete="username"]').first().fill('100101'); await m.locator('input[autocomplete="current-password"]').first().fill('1234');
+    await m.locator('button:has-text("로그인")').last().tap(); await m.waitForFunction(() => /오늘/.test(document.body.innerText) && !document.querySelector('input[autocomplete="username"]'), null, { timeout: 20000 }); await sleep(1500);
+    await m.evaluate(() => { const x = [...document.querySelectorAll('button')].find(b => b.offsetParent && b.querySelector('.ph-x') && /브리핑/.test((b.parentElement || {}).innerText || '')); if (x) x.click(); });
+    await m.evaluate(() => [...document.querySelectorAll('.sc-dock .sc-tab')].find(b => b.offsetParent && b.innerText.trim() === 'AI 출결').click()); await sleep(1000);
+    const mt = await m.evaluate(() => document.body.innerText);
+    check('휴대폰 [AI 출결] 목록 화면 제목 = 프로그램 출결 · 검수', /프로그램 출결 · 검수/.test(mt) && !/프로그램 일지(?!\S)/.test(mt.split('\n').slice(0, 6).join(' ')), mt.split('\n').slice(0, 4).join(' | '));
+    check('휴대폰 화면 오류 없음', merrs.length === 0, merrs.join(' | '));
     check('화면 오류 없음', errs.length === 0, errs.join(' | '));
   } catch (e) { check('시험 진행', false, e.message.split('\n').slice(0, 3).join(' | ')); }
   console.log('스마트케어 화면 제목 시험\n' + results.join('\n'));
