@@ -40,13 +40,11 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     check('한 번 더 누르면 내림차순', ages2.every((v, i) => i === 0 || Number(v) <= Number(ages2[i - 1])), ages2.join(','));
     check('정렬해도 번호는 1부터 다시 매겨짐', (await col('번호')).every((v, i) => v === String(i + 1)));
     await sortBy('나이'); await sleep(400);   // 정렬 해제
-    // 열 필터
-    await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => x.offsetParent && /열 필터/.test(x.innerText)); if (b) b.click(); }); await sleep(400);
-    await p.locator('input[aria-label="이름 필터"]').fill('가상환자2'); await sleep(500);
-    const names = await col('이름');
-    check('[열 필터] 이름에 글자를 넣으면 그 행만 남음', names.length >= 1 && names.every(v => v.indexOf('가상환자2') >= 0), names.join(','));
-    check('걸러진 뒤에도 번호는 1부터', (await col('번호')).every((v, i) => v === String(i + 1)));
-    await p.locator('input[aria-label="이름 필터"]').fill(''); await sleep(300);
+    check('[열 필터] 단추는 없음', (await p.locator('button:has-text("열 필터")').count()) === 0);
+    // 가운데 정렬: 머리·값 모두
+    const al = await p.evaluate(() => { const t = [...document.querySelectorAll('table')].filter(x => x.offsetParent)[0]; const th = [...t.querySelectorAll('thead tr:first-child th')].map(x => getComputedStyle(x).textAlign); const td = [...t.querySelectorAll('tbody tr:first-child td')].map(x => getComputedStyle(x).textAlign); return { th, td }; });
+    check('열 이름이 모두 가운데 정렬', al.th.length > 3 && al.th.every(v => v === 'center'), al.th.join(','));
+    check('값(이름·병실·성별·나이·유사도 등)이 모두 가운데 정렬', al.td.length > 3 && al.td.every(v => v === 'center'), al.td.join(','));
     // 열 순서 변경 (끌어서): [프로그램]을 [이름] 앞으로
     const headsOf = () => p.evaluate(() => [...document.querySelectorAll('table')].filter(x => x.offsetParent)[0] && [...document.querySelectorAll('table')].filter(x => x.offsetParent)[0].querySelector('thead tr:first-child') && [...[...document.querySelectorAll('table')].filter(x => x.offsetParent)[0].querySelectorAll('thead tr:first-child th')].map(x => x.innerText.trim()));
     const before = await headsOf();
