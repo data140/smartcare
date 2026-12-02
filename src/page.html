@@ -2757,7 +2757,13 @@
               <div style="padding: var(--space-6); border-radius: var(--radius-md); background: var(--color-neutral-900); border-top: 2px solid var(--color-neutral-800);"><div style="font-size: 12px; color: var(--color-neutral-500); letter-spacing: 0.08em;">진행 회차</div><div style="font-size: 29px; margin-top: var(--space-2); font-variant-numeric: tabular-nums;">{{ wsSessions }}회</div><div style="font-size: 13px; color: var(--color-neutral-500);">일자 × 프로그램</div></div>
             </div>
             <div style="display: flex; flex-direction: column; gap: var(--space-6);">
-              <dc-import name="StatChart" model="{{ chart06 }}" hint-size="100%,380px"></dc-import>
+              <div role="group" aria-label="병동 정렬" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span style="font-size: 13px; color: var(--color-neutral-500);"><i class="ph ph-sort-descending"></i> 정렬 기준</span>
+                <sc-for list="{{ wsSortOpts }}" as="o" hint-placeholder-count="5">
+                  <button type="button" sc-camel-on-click="{{ o.go }}" aria-pressed="{{ o.active }}" class="{{ o.cls }}" style="min-height: 34px; padding: 0 13px; font-size: 13.5px; white-space: nowrap;">{{ o.label }}</button>
+                </sc-for>
+                <button type="button" sc-camel-on-click="{{ wsSortDirGo }}" class="btn btn-ghost" title="오름차순/내림차순 바꾸기" style="min-height: 34px; padding: 0 12px; font-size: 13.5px; white-space: nowrap;"><i class="{{ wsSortDirIcon }}"></i> {{ wsSortDirLabel }}</button>
+              </div>
               <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: var(--space-4); align-content: start;">
                 <sc-for list="{{ st06Cards }}" as="p" hint-placeholder-count="2">
                   <div style="padding: var(--space-6); border-radius: var(--radius-md); background: linear-gradient(160deg, {{ p.tint }}, var(--color-neutral-900) 65%); box-shadow: inset 0 1px 0 rgba(233,233,237,0.07), 0 6px 16px rgba(0,0,0,0.35); display: flex; flex-direction: column; gap: var(--space-4);">
@@ -2796,6 +2802,7 @@
                   </sc-if>
                 </div>
               </sc-if>
+              <dc-import name="StatChart" model="{{ chart06 }}" hint-size="100%,380px"></dc-import>
             </div>
           </div>
 

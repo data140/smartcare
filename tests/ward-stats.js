@@ -32,10 +32,22 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     // 데이터가 있는 기간
     await click('최근 3개월'); await sleep(1500);
     const pos = await p.evaluate(() => { const bar = document.querySelector('[class*="chart"], svg'); const h = [...document.querySelectorAll('*')].find(e => e.children.length === 0 && e.offsetParent && /^3병동$/.test(e.textContent.trim()) && e.getBoundingClientRect().top > 300); return h ? Math.round(h.getBoundingClientRect().top) : -1; });
-    const cards = await p.evaluate(() => [...document.querySelectorAll('span')].filter(e => e.offsetParent && /구성 비중 \d+% · \d+위/.test(e.innerText) && e.children.length === 0).map(e => ({ t: e.innerText.trim(), y: Math.round(e.getBoundingClientRect().top), x: Math.round(e.getBoundingClientRect().left), name: (e.previousElementSibling || {}).innerText || '' })));
+    const cards = await p.evaluate(() => [...document.querySelectorAll('span')].filter(e => e.offsetParent && /구성 비중 \d+% · \d+위/.test(e.innerText) && e.children.length === 0).map(e => ({ t: e.innerText.trim(), y: Math.round(e.getBoundingClientRect().top), x: Math.round(e.getBoundingClientRect().left), name: (((e.closest('div[style*="border-radius"]') || {}).innerText || '').split('\n')[0] || '') })));
     check('병동 카드가 연인원 많은 순서로 놓이고 1위 표시', cards.length >= 2 && /1위/.test(cards[0].t) && /2위/.test(cards[1].t), JSON.stringify(cards.map(c => c.name + ' ' + c.t)));
     const chartTop = await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => x.offsetParent && /세로 막대/.test(x.innerText)); return b ? Math.round(b.getBoundingClientRect().top) : -1; });
-    check('차트가 카드보다 위에 있음', chartTop > 0 && cards.length && chartTop < cards[0].y, 'chart ' + chartTop + ' / card ' + (cards[0] && cards[0].y));
+    const kpiBottom = await p.evaluate(() => { const e = [...document.querySelectorAll('*')].find(x => x.children.length === 0 && x.offsetParent && /^진행 회차$/.test(x.textContent.trim())); return e ? Math.round(e.getBoundingClientRect().bottom) : -1; });
+    check('병동 카드가 요약 숫자 바로 아래, 차트는 그 아래', cards.length && kpiBottom > 0 && cards[0].y > kpiBottom && cards[0].y < chartTop, 'KPI ' + kpiBottom + ' → 카드 ' + (cards[0] && cards[0].y) + ' → 차트 ' + chartTop);
+    // 링: 연인원·진행 회차 링에도 근거 숫자가 표시됨 (0% 로 비지 않음)
+    const subs = await p.evaluate(() => [...document.querySelectorAll('div,span')].filter(e => e.offsetParent && e.children.length === 0 && /최고 주/.test(e.textContent)).map(e => e.textContent.trim()));
+    check('연인원·진행 회차 링 아래에 [최근 주 N건 / 최고 주 M건]이 표시됨', subs.length >= 2 && subs.every(t => /최근 (기록 )?주 \d+(건|회) \/ 최고 주 \d+(건|회)/.test(t)), subs.join(' | '));
+    // 정렬 선택
+    const names = () => p.evaluate(() => [...document.querySelectorAll('span')].filter(e => e.offsetParent && /구성 비중 \d+% · \d+위/.test(e.innerText) && e.children.length === 0).map(e => (((e.closest('div[style*="border-radius"]') || {}).innerText || '').split('\n')[0] || '')));
+    const n0 = await names();
+    check('정렬 기준 단추(연인원·실인원·참여율·1인당·병동 순서)가 있음', (await p.locator('[aria-label="병동 정렬"] button').count()) >= 5);
+    await click('내림차순'); await sleep(500); const n1 = await names();
+    check('[내림차순]을 누르면 [오름차순]으로 바뀌어 순서가 거꾸로', n0.length >= 2 && n1.join() === n0.slice().reverse().join(), n0.join(',') + ' → ' + n1.join(','));
+    await click('병동 순서', '[aria-label="병동 정렬"] button'); await sleep(500); const n2 = await names();
+    check('[병동 순서]로 정렬하면 병동 설정 순서(3병동→4병동)', n2.length >= 2 && parseInt(n2[0]) < parseInt(n2[1]), n2.join(','));
     check('화면 오류 없음', errs.length === 0, errs.join(' | '));
   } catch (e) { check('시험 진행', false, e.message.split('\n').slice(0, 3).join(' | ')); }
   console.log('스마트케어 병동별 통계 배치 시험\n' + results.join('\n'));
