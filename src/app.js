@@ -629,6 +629,7 @@ class Component extends DCLogic {
 
   componentDidUpdate(prevProps, prevStateArg) {
     try { this.attachResizables(); } catch (e) {}
+    try { this.reconcilePlansDone(prevStateArg || this._prevState); } catch (e) {}
     // 로그인 직후에 보안 경보 분석을 바로 돌림 (예전에는 화면을 연 지 4초 뒤 한 번 + 1분마다였고, 로그인 화면에 머문 사이 그 한 번이 지나가 경보등이 늦게 켜짐)
     if (prevStateArg && !prevStateArg.logged && this.state.logged) { [3000, 10000, 25000].forEach(ms => setTimeout(() => { try { this.secScanAudit(); } catch (e) {} }, ms)); }
     this.applyUiScale();
@@ -3849,6 +3850,24 @@ class Component extends DCLogic {
 
   // ───── 프로그램 일정 계획 ─────
   planIso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+  // 출결등록이 끝난(확정된) 프로그램의 일정 상태가 '예정'이면 한 번만 자동으로 '완료'로 바꿈.
+  // 자동으로 바꾼 일정에는 표시(autoDoneAt)를 남겨, 그 뒤 사용자가 [수정]으로 상태를 다시 바꾸면 그 선택을 그대로 둠(수동 변경 우선).
+  reconcilePlansDone(prev) {
+    const s = this.state;
+    if (!s.logged || s.role === '조회') return;
+    if (prev && prev.logged === s.logged && prev.role === s.role && prev.sessions === s.sessions && prev.confirmed === s.confirmed && prev.review === s.review && prev.plans === s.plans && prev.activeSession === s.activeSession) return;   // 로그인 직후에도 한 번 확인
+    const all = Object.assign({}, s.sessions || {});
+    if (s.activeSession) all[s.activeSession] = { review: s.review, confirmed: s.confirmed };
+    let ch = 0;
+    const plans = (s.plans || []).map(p => {
+      if (!p || p.status !== '예정' || p.autoDoneAt) return p;
+      const ss = all[p.date + '|' + p.program];
+      if (ss && ss.confirmed && (ss.review || []).length > 0) { ch++; return Object.assign({}, p, { status: '완료', autoDoneAt: new Date().toISOString() }); }
+      return p;
+    });
+    if (ch) { this.savePlans(plans); this.flash('출결등록이 끝난 일정 ' + ch + '건을 [완료]로 바꿨습니다'); }
+  }
 
   savePlans(plans) {
     this.setState({ plans: plans });
