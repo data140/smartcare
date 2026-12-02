@@ -12546,7 +12546,7 @@ class Component extends DCLogic {
       })(),
       mobileTitle: s.mobileView === 'newLog' ? 'AI 출결 등록'
         : (s.mobileView === 'review' ? '판독 결과 · ' + this.curKey(s).split('|')[1] + ' ' + this.curKey(s).split('|')[0].slice(5).replace('-', '/')
-        : (s.mobileView === 'consent' ? '동의서 작성' : (s.mobileView === 'me' ? '내 설정' : (s.mobileView === 'journal' ? '프로그램 운영일지' : '프로그램 일지')))),
+        : (s.mobileView === 'consent' ? '동의서 작성' : (s.mobileView === 'me' ? '내 설정' : (s.mobileView === 'journal' ? '프로그램 운영일지' : '프로그램 출결 · 검수')))),
       goConsentMobile: () => this.setState({ mobileView: 'consent' }),
       // 휴대폰·태블릿: 바로 전 단계로 (기록이 없으면 오늘 화면)
       mobileGoBack: () => { if (!this.navGoBack()) this.setState({ mobileView: 'today' }); },
