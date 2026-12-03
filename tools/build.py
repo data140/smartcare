@@ -58,8 +58,10 @@ PWA_TAGS = (
     '<meta name="theme-color" content="#151826">\n'
     '<meta name="mobile-web-app-capable" content="yes">\n'
     '<meta name="apple-mobile-web-app-capable" content="yes">\n'
-    '<meta name="apple-mobile-web-app-title" content="스마트케어">\n'
+    '<meta name="apple-mobile-web-app-title" content="어울림">\n'
     '<link rel="apple-touch-icon" href="%sicons/apple-touch-icon.png">\n'
+    '<link rel="icon" type="image/png" sizes="32x32" href="%sicons/favicon-32.png">\n'
+    '<link rel="icon" type="image/png" sizes="48x48" href="%sicons/favicon-48.png">\n'
     '<link rel="icon" type="image/png" sizes="192x192" href="%sicons/icon-192.png">\n'
     '<link rel="icon" type="image/png" sizes="512x512" href="%sicons/icon-512.png">\n'
 )
@@ -86,7 +88,7 @@ def template(env):
         html = html.replace(ph, val)
     if env in ('prod', 'next'):
         pre = '' if env == 'prod' else '../'
-        html = inject_head(html, PWA_TAGS % (pre, pre, pre))
+        html = inject_head(html, PWA_TAGS % (pre, pre, pre, pre, pre))
     if env in ('test', 'next'):
         label = '시험 서버' if env == 'test' else '새 서버 (준비 중)'
         html = inject_head(html, '<script>' + read('tools/test-badge.js').replace('__SC_BADGE__', label) + '</script>\n')
@@ -117,11 +119,13 @@ def bundle(env):
     if env in ('prod', 'next'):
         out = out.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + PWA_SCRIPT, 1)
     if env == 'test':
-        out = out.replace('<title>Bundled Page</title>', '<title>[시험] 스마트케어</title>', 1)
+        out = out.replace('<title>Bundled Page</title>', '<title>[시험] 어울림</title>', 1)
     elif env == 'next':
-        out = out.replace('<title>Bundled Page</title>', '<title>[새 서버] 스마트케어</title>', 1)
+        out = out.replace('<title>Bundled Page</title>', '<title>[새 서버] 어울림</title>', 1)
     elif env == 'demo':
-        out = out.replace('<title>Bundled Page</title>', '<title>스마트케어 체험용 화면</title>', 1)
+        out = out.replace('<title>Bundled Page</title>', '<title>어울림 체험용 화면</title>', 1)
+    elif env == 'prod':
+        out = out.replace('<title>Bundled Page</title>', '<title>어울림</title>', 1)   # 브라우저 탭 이름
     return out
 
 

@@ -2114,7 +2114,7 @@ class Component extends DCLogic {
     ctx.fillStyle = '#161826'; ctx.fillRect(0, 0, out.width, out.height);
     ctx.fillStyle = bg; ctx.fillRect(0, 0, out.width, out.height);
     ctx.fillStyle = '#e9e9ed'; ctx.font = '500 34px Inter, "Malgun Gothic", sans-serif';
-    ctx.fillText('사회사업실 · 스마트케어 프로그램 통계', pad, pad + 34);
+    ctx.fillText('사회사업실 · 어울림 프로그램 통계', pad, pad + 34);
     const d = new Date();
     const stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     ctx.fillStyle = '#9a9cab'; ctx.font = '22px Inter, "Malgun Gothic", sans-serif';
@@ -2220,7 +2220,7 @@ class Component extends DCLogic {
       const thumb = (cv) => { const k = Math.min(1, 1100 / cv.width); const t = document.createElement('canvas'); t.width = Math.round(cv.width * k); t.height = Math.round(cv.height * k); const x = t.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, t.width, t.height); x.drawImage(cv, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.8); };
       if (kind === 'print') {
         const apPosS = this.approvalPos(), apRowS = this.approvalRow(esc);
-        const pages = shots.map((s, i) => '<section class="pg ' + (s.land ? 'land' : 'port') + '"><header><div><div class="k">사회사업실 · 스마트케어 프로그램 통계</div><h1>' + esc(s.title || '통계') + '</h1></div><div class="m">' + (i + 1) + ' / ' + shots.length + '<br>출력 ' + stamp + (user ? ' · ' + esc(user) : '') + '</div></header>' + (apPosS.v === 'top' ? apRowS : '') + '<div class="fig"><img src="' + s.canvas.toDataURL('image/png') + '"></div>' + (apPosS.v === 'bottom' ? apRowS : '') + '<footer>확정 데이터만 집계 · 개인정보 포함 문서이므로 열람 후 파기하세요</footer></section>').join('');
+        const pages = shots.map((s, i) => '<section class="pg ' + (s.land ? 'land' : 'port') + '"><header><div><div class="k">사회사업실 · 어울림 프로그램 통계</div><h1>' + esc(s.title || '통계') + '</h1></div><div class="m">' + (i + 1) + ' / ' + shots.length + '<br>출력 ' + stamp + (user ? ' · ' + esc(user) : '') + '</div></header>' + (apPosS.v === 'top' ? apRowS : '') + '<div class="fig"><img src="' + s.canvas.toDataURL('image/png') + '"></div>' + (apPosS.v === 'bottom' ? apRowS : '') + '<footer>확정 데이터만 집계 · 개인정보 포함 문서이므로 열람 후 파기하세요</footer></section>').join('');
         const html = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>' + name + '</title><style>'
           + '@page{margin:10mm}@page land{size:landscape;margin:10mm}@page port{size:portrait;margin:10mm}'
           + '*{box-sizing:border-box}html,body{margin:0;background:#fff;color:#1c1e2c;font-family:Inter,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;overflow:hidden;scrollbar-width:none}'
@@ -2252,7 +2252,7 @@ class Component extends DCLogic {
           // 제목은 캔버스로 그려 한글 깨짐 방지
           const t = document.createElement('canvas'); t.width = 2400; t.height = 120;
           const tc = t.getContext('2d'); tc.fillStyle = '#ffffff'; tc.fillRect(0, 0, t.width, t.height);
-          tc.fillStyle = '#666'; tc.font = '26px Inter, "Malgun Gothic", sans-serif'; tc.fillText('사회사업실 · 스마트케어 프로그램 통계', 0, 30);
+          tc.fillStyle = '#666'; tc.font = '26px Inter, "Malgun Gothic", sans-serif'; tc.fillText('사회사업실 · 어울림 프로그램 통계', 0, 30);
           tc.fillStyle = '#1c1e2c'; tc.font = '500 46px Inter, "Malgun Gothic", sans-serif'; tc.fillText(s.title || '통계', 0, 90);
           tc.fillStyle = '#666'; tc.font = '24px Inter, "Malgun Gothic", sans-serif'; tc.textAlign = 'right';
           tc.fillText((i + 1) + ' / ' + shots.length + '   출력 ' + stamp + (user ? ' · ' + user : ''), t.width, 90);
@@ -2276,7 +2276,7 @@ class Component extends DCLogic {
         const out = document.createElement('canvas'); out.width = W; out.height = H;
         const ctx = out.getContext('2d');
         ctx.fillStyle = '#fbfbfc'; ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = '#1c1e2c'; ctx.font = '500 40px Inter, "Malgun Gothic", sans-serif'; ctx.fillText('사회사업실 · 스마트케어 프로그램 통계', pad, pad + 40);
+        ctx.fillStyle = '#1c1e2c'; ctx.font = '500 40px Inter, "Malgun Gothic", sans-serif'; ctx.fillText('사회사업실 · 어울림 프로그램 통계', pad, pad + 40);
         ctx.fillStyle = '#666'; ctx.font = '24px Inter, "Malgun Gothic", sans-serif'; ctx.fillText('출력 ' + stamp + (user ? ' · ' + user : '') + ' · 개인정보 포함 — 열람 후 파기', pad, pad + 84);
         let y = pad + headH;
         shots.forEach(s => { ctx.drawImage(s.canvas, pad, y); y += s.canvas.height + gap; });
@@ -2858,7 +2858,7 @@ class Component extends DCLogic {
     if (ev.level === 'crit') {
       this.flash('🚨 보안 경보: ' + ev.title);
       try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
-      try { if (cfg.notify && window.Notification && Notification.permission === 'granted' && document.hidden) new Notification('스마트케어 보안 경보', { body: ev.title + (ev.detail ? ' — ' + ev.detail : '') }); } catch (e) {}
+      try { if (cfg.notify && window.Notification && Notification.permission === 'granted' && document.hidden) new Notification('어울림 보안 경보', { body: ev.title + (ev.detail ? ' — ' + ev.detail : '') }); } catch (e) {}
     }
     return true;
   }
@@ -11299,7 +11299,7 @@ class Component extends DCLogic {
           + 'footer{margin-top:10pt;font-size:8.5pt;color:#777}'
           + '</style></head><body>'
           // 결재란은 문서 상단 우측 (제목 오른쪽)
-          + '<header style="align-items:flex-start"><div><div style="font-size:9pt;color:#555">사회사업실 · 스마트케어</div><h1>' + esc(title) + '</h1>'
+          + '<header style="align-items:flex-start"><div><div style="font-size:9pt;color:#555">사회사업실 · 어울림</div><h1>' + esc(title) + '</h1>'
           + '<div class="meta" style="text-align:left;margin-top:4pt">기간 ' + esc(attFrom) + ' ~ ' + esc(attTo) + ' · ' + esc(progLabel) + ' · ' + esc(sub) + '<br>출력 ' + esc(stamp) + ' · ' + esc(userName) + '</div></div>'
           + ((this.approvalPos().v === 'top' && this.approvalPos().h === 'right') ? this.approvalBox(esc) : '')
           + '</header>'
@@ -11895,7 +11895,7 @@ class Component extends DCLogic {
       setPrivacyTab: allowSet('privacy') && stEff === 'privacy',
       setJournalTab: allowSet('approval') && stEff === 'approval',
       setSecTab: allowSet('security') && stEff === 'security',
-      sysName: (() => { try { const v = localStorage.getItem('smartcare.sysName.v1'); return v && v.trim() ? v.trim() : '스마트케어'; } catch (e) { return '스마트케어'; } })(), 
+      sysName: (() => { try { const v = localStorage.getItem('smartcare.sysName.v1'); return v && v.trim() ? v.trim() : '어울림'; } catch (e) { return '어울림'; } })(), 
       sysNameRaw: (() => { try { return localStorage.getItem('smartcare.sysName.v1') || ''; } catch (e) { return ''; } })(),
       onSysName: (e) => { const v = (e.target.value || '').slice(0, 24); try { localStorage.setItem('smartcare.sysName.v1', v); } catch (x) {} this.setState({ sysRev: (this.state.sysRev || 0) + 1 }); },
       sysNameReset: () => { try { localStorage.removeItem('smartcare.sysName.v1'); localStorage.setItem('smartcare.sysName.v1', ''); } catch (x) {} this.setState({ sysRev: (this.state.sysRev || 0) + 1 }); },
@@ -12000,7 +12000,7 @@ class Component extends DCLogic {
         const d = new Date(today + 'T00:00:00');
         const dayTxt = (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + '일월화수목금토'[d.getDay()] + ')';
         const code = [
-          '// 스마트케어 — 오늘 프로그램 일정 알림 (Gmail 무료 발송)',
+          '// 어울림 — 오늘 프로그램 일정 알림 (Gmail 무료 발송)',
           Component.isStaffMode()
             ? '// 1) 저장  2) 프로젝트 설정(⚙) › 스크립트 속성에 SB_ID(알림 전용 계정의 사번), SB_PASSWORD 추가'
             : '// 1) 저장  2) 프로젝트 설정(⚙) › 스크립트 속성에 SB_EMAIL, SB_PASSWORD(데이터 서버 공용 계정) 추가',
@@ -12053,7 +12053,7 @@ class Component extends DCLogic {
           "  const isAdmin = m => (m.roles || [m.role]).indexOf('관리자') >= 0;",
           "  const day = Utilities.formatDate(new Date(), tz, 'M월 d일') + ' (' + '일월화수목금토'[Number(Utilities.formatDate(new Date(), tz, 'u')) % 7] + ')';",
           "  const row = p => '<tr><td style=\"padding:6px 10px;border-bottom:1px solid #ddd;white-space:nowrap\"><b>' + p.start + (p.end ? ' ~ ' + p.end : '') + '</b></td><td style=\"padding:6px 10px;border-bottom:1px solid #ddd\">' + p.program + '<br><span style=\"color:#666;font-size:12px\">' + [p.place, p.ward && p.ward !== '전체' ? p.ward : '', (p.staff || []).join(', ')].filter(Boolean).join(' · ') + '</span></td></tr>';",
-          "  const mail = (m, list, title) => MailApp.sendEmail({ to: m.email, name: CFG.sender, subject: '[' + CFG.orgName + '] ' + day + ' ' + title, htmlBody: '<div style=\"font-family:sans-serif\"><p>' + m.name + '님, ' + day + ' 프로그램 일정입니다.</p><table style=\"border-collapse:collapse;font-size:14px\">' + list.map(row).join('') + '</table><p style=\"color:#888;font-size:12px\">스마트케어 자동 알림 · 회신하지 마세요</p></div>' });",
+          "  const mail = (m, list, title) => MailApp.sendEmail({ to: m.email, name: CFG.sender, subject: '[' + CFG.orgName + '] ' + day + ' ' + title, htmlBody: '<div style=\"font-family:sans-serif\"><p>' + m.name + '님, ' + day + ' 프로그램 일정입니다.</p><table style=\"border-collapse:collapse;font-size:14px\">' + list.map(row).join('') + '</table><p style=\"color:#888;font-size:12px\">어울림 자동 알림 · 회신하지 마세요</p></div>' });",
           '  const sent = {};',
           '  roster.forEach(m => {',
           '    const mine = plans.filter(p => (p.staff || []).indexOf(m.name) >= 0);',
@@ -12119,7 +12119,7 @@ class Component extends DCLogic {
         const cfg = this.cloudCfg();
         const st = s.cloudStatus || 'off';
         let saved = {}; try { saved = JSON.parse(localStorage.getItem('smartcare.cloud.v1') || '{}'); } catch (e) {}
-        const SQL = "-- 스마트케어 데이터 서버 (Supabase) — 보안 구성\n-- 서버 데이터는 \"작업공간에 등록된 서버 계정\"으로 로그인한 기기만 읽고 쓸 수 있습니다 (RLS).\n-- SQL Editor에 붙여 넣고 Run 하세요. 여러 번 실행해도 안전합니다.\n\n-- 1) 데이터 테이블\ncreate table if not exists smartcare_kv (\n  k text primary key,\n  v text,\n  updated_at timestamptz default now()\n);\nalter table smartcare_kv enable row level security;\n\n-- 2) 예전 \"누구나 읽기·쓰기\" 정책 제거\ndrop policy if exists \"smartcare test access\" on smartcare_kv;\n\n-- 3) 작업공간 구성원: 어떤 서버 계정이 어떤 작업공간 데이터에 접근하는지\ncreate table if not exists smartcare_members (\n  ws text not null,\n  user_id uuid not null references auth.users(id) on delete cascade,\n  created_at timestamptz default now(),\n  primary key (ws, user_id)\n);\nalter table smartcare_members enable row level security;\ndrop policy if exists \"members read own\" on smartcare_members;\ncreate policy \"members read own\" on smartcare_members\n  for select to authenticated using (user_id = auth.uid());\n\n-- 4) 로그인한 계정이 작업공간 구성원인지 확인\ncreate or replace function smartcare_is_member(p_ws text)\nreturns boolean language sql stable security definer set search_path = public as $$\n  select exists (select 1 from smartcare_members where ws = p_ws and user_id = auth.uid());\n$$;\nrevoke all on function smartcare_is_member(text) from public, anon;\ngrant execute on function smartcare_is_member(text) to authenticated;\n\n-- 5) 키 앞부분(작업공간 코드)이 내 작업공간일 때만 읽기·쓰기·삭제\ndrop policy if exists \"kv members only\" on smartcare_kv;\ncreate policy \"kv members only\" on smartcare_kv\n  for all to authenticated\n  using (smartcare_is_member(split_part(k, ':', 1)))\n  with check (smartcare_is_member(split_part(k, ':', 1)));\n\n-- 6) 로그인하지 않은 요청(공개 키만 가진 요청)은 차단\nrevoke all on smartcare_kv from anon;\nrevoke all on smartcare_members from anon;\ngrant select, insert, update, delete on smartcare_kv to authenticated;\ngrant select on smartcare_members to authenticated;\n\n-- 7) 공용 서버 계정 등록\n--    먼저 Authentication › Users › Add user 로 계정을 만드세요 (Auto Confirm User 체크).\n--    아래 이메일을 그 계정 이메일로 바꿔 실행합니다.\ninsert into smartcare_members (ws, user_id)\nselect '{ws}', id from auth.users where email = 'shared-account@example.com'\non conflict do nothing;\n".split('{ws}').join(((s.cfWs != null ? s.cfWs : saved.ws) || Component.CLOUD_DEFAULT.ws || 'smartcare').trim());
+        const SQL = "-- 어울림 데이터 서버 (Supabase) — 보안 구성\n-- 서버 데이터는 \"작업공간에 등록된 서버 계정\"으로 로그인한 기기만 읽고 쓸 수 있습니다 (RLS).\n-- SQL Editor에 붙여 넣고 Run 하세요. 여러 번 실행해도 안전합니다.\n\n-- 1) 데이터 테이블\ncreate table if not exists smartcare_kv (\n  k text primary key,\n  v text,\n  updated_at timestamptz default now()\n);\nalter table smartcare_kv enable row level security;\n\n-- 2) 예전 \"누구나 읽기·쓰기\" 정책 제거\ndrop policy if exists \"smartcare test access\" on smartcare_kv;\n\n-- 3) 작업공간 구성원: 어떤 서버 계정이 어떤 작업공간 데이터에 접근하는지\ncreate table if not exists smartcare_members (\n  ws text not null,\n  user_id uuid not null references auth.users(id) on delete cascade,\n  created_at timestamptz default now(),\n  primary key (ws, user_id)\n);\nalter table smartcare_members enable row level security;\ndrop policy if exists \"members read own\" on smartcare_members;\ncreate policy \"members read own\" on smartcare_members\n  for select to authenticated using (user_id = auth.uid());\n\n-- 4) 로그인한 계정이 작업공간 구성원인지 확인\ncreate or replace function smartcare_is_member(p_ws text)\nreturns boolean language sql stable security definer set search_path = public as $$\n  select exists (select 1 from smartcare_members where ws = p_ws and user_id = auth.uid());\n$$;\nrevoke all on function smartcare_is_member(text) from public, anon;\ngrant execute on function smartcare_is_member(text) to authenticated;\n\n-- 5) 키 앞부분(작업공간 코드)이 내 작업공간일 때만 읽기·쓰기·삭제\ndrop policy if exists \"kv members only\" on smartcare_kv;\ncreate policy \"kv members only\" on smartcare_kv\n  for all to authenticated\n  using (smartcare_is_member(split_part(k, ':', 1)))\n  with check (smartcare_is_member(split_part(k, ':', 1)));\n\n-- 6) 로그인하지 않은 요청(공개 키만 가진 요청)은 차단\nrevoke all on smartcare_kv from anon;\nrevoke all on smartcare_members from anon;\ngrant select, insert, update, delete on smartcare_kv to authenticated;\ngrant select on smartcare_members to authenticated;\n\n-- 7) 공용 서버 계정 등록\n--    먼저 Authentication › Users › Add user 로 계정을 만드세요 (Auto Confirm User 체크).\n--    아래 이메일을 그 계정 이메일로 바꿔 실행합니다.\ninsert into smartcare_members (ws, user_id)\nselect '{ws}', id from auth.users where email = 'shared-account@example.com'\non conflict do nothing;\n".split('{ws}').join(((s.cfWs != null ? s.cfWs : saved.ws) || Component.CLOUD_DEFAULT.ws || 'smartcare').trim());
         return {
           cloudOn: !!cfg, cloudOff: !cfg,
           cloudStatusLabel: !cfg ? '연결 안 됨 — 이 PC에만 저장 중' : st === 'ok' ? '연결됨 · 마지막 동기화 ' + (s.cloudAt || '') : st === 'syncing' ? '동기화 중…' : '연결 오류 — ' + (s.cloudErr || ''),
